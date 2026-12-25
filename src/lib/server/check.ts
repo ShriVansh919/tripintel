@@ -30,7 +30,7 @@ Rules:
 - closed, event and crowd must fall on the traveller's dates. Give from and to when the finding has dates, with the year the result is about. Never move a date from one year to another. Use null when it has no dates, such as a weekly closing day. If a result has an older year for a price, say the year.
 - Each text is one plain sentence, under 20 words, specific, with names, dates and amounts copied exactly as written.`
 
-const numbersIn = (text: string) => (text.replaceAll(',', '').match(/\d+(?:\.\d+)?/g) ?? [])
+export const numbersIn = (text: string) => (text.replaceAll(',', '').match(/\d+(?:\.\d+)?/g) ?? [])
 
 const DATED = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\b|\b20\d\d\b/i
 

@@ -3,7 +3,9 @@
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Money, plural, RIDE_NAMES, Stepper, type Currency } from '@/components/bits'
+import { Photo } from '@/components/photo'
 import { PlaceSearch } from '@/components/place-search'
+import { usePhotos } from '@/components/use-info'
 import { findPlaces, type Place, type Reach } from '@/lib/api'
 import { duration } from '@/lib/dates'
 import { formatMoney, readAmount } from '@/lib/money'
@@ -37,6 +39,7 @@ export function Finder({ found, currency, busy, error, onFound, onPoint, onPick,
   const [looking, setLooking] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const task = useRef<AbortController | null>(null)
+  const photos = usePhotos(found?.reach.places.flatMap((p) => p.ids) ?? [])
   const symbol = formatMoney(0, currency.code).replace(/[\d\s]/g, '')
 
   useEffect(() => {
@@ -103,6 +106,7 @@ export function Finder({ found, currency, busy, error, onFound, onPoint, onPick,
           {found?.reach.places.map((place, i) => (
             <li key={`${place.city}|${place.country}`} onPointerEnter={() => onPoint(i)} onPointerLeave={() => onPoint(null)}>
               <button disabled={busy} onClick={() => onPick(place)} onFocus={() => onPoint(i)} onBlur={() => onPoint(null)}>
+                <Photo src={place.ids.map((id) => photos[id]).find(Boolean)} />
                 <span className="name">{place.city}</span>
                 <Money usd={place.usd} currency={currency} />
                 <small>{place.best.join(', ')}</small>

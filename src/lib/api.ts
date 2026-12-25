@@ -1,3 +1,4 @@
+import type { Country, CountryTips, Guide } from './guide.ts'
 import type { SampleId } from './samples.ts'
 import type { Rates } from './money.ts'
 import type { Week } from './schedule.ts'
@@ -5,7 +6,8 @@ import type { PlaceRef, Train, Trip } from './trip.ts'
 import type { City, Point, Ride, Stay, Topic } from './types.ts'
 
 export type PlannedTrip = { trip: Trip; cities: City[]; missing: string[] }
-export type Weather = { forecast: boolean; high: number; low: number; wetDays: number; days: number }
+export type ForecastDay = { date: string; high: number; low: number; chance: number; code: number }
+export type Weather = { forecast: boolean; high: number; low: number; wetDays: number; days: number; list: ForecastDay[]; sun: [rise: string, set: string] }
 export type SightInfo = { text: string; photo: { src: string; sizes: string } | null; url: string }
 
 /** Every failure becomes an Error with a message that can be shown as it is. */
@@ -21,12 +23,14 @@ async function call<T>(url: string, options?: { send?: unknown; signal?: AbortSi
   return body
 }
 
-export type Place = PlaceRef & Point & { usd: number; ride: Ride | null; minutes: number; stay: Stay; best: string[] }
+export type Place = PlaceRef & Point & { usd: number; ride: Ride | null; minutes: number; stay: Stay; best: string[]; ids: string[] }
 export type Reach = { from: PlaceRef & Point; places: Place[] }
 export type Trains = { date: string; trains: Train[] }
 export type Food = { name: string; cuisine: string; veg: boolean; metres: number }
 export type Finding = { kind: 'closed' | 'event' | 'crowd' | 'price' | 'scam' | 'tip'; text: string; source: { site: string; url: string } }
-export type PlaceTrip = { to: PlaceRef; from: PlaceRef; nights: number; people: number; budget: { amount: number; currency: string }; topic?: Topic }
+export type PlaceTrip = { to: PlaceRef; from?: PlaceRef; nights: number; people: number; budget?: { amount: number; currency: string }; start?: string; topic?: Topic }
+export type SeasonPlace = PlaceRef & { photo: string; high: number; low: number; wet: number; sight: string }
+export type Climate = { months: { high: number; low: number; wet: number }[]; zone: string | null; air: number | null }
 
 const spot = ({ lat, lng }: Point) => ({ lat: lat.toFixed(4), lng: lng.toFixed(4) })
 export const findPlaces = ({ from, nights, people, usd, topic }: { from: PlaceRef; nights: number; people: number; usd: number; topic: Topic | null }, signal: AbortSignal) =>
@@ -44,4 +48,10 @@ export const searchPlaces = async (query: string, signal: AbortSignal) => (await
 export const loadRates = async () => (await call<{ rates: Rates }>('/api/rates')).rates
 export const loadWeather = (city: City, start: string, nights: number, signal: AbortSignal) =>
   call<Weather>(`/api/weather?${new URLSearchParams({ lat: city.lat.toFixed(2), lng: city.lng.toFixed(2), start, nights: String(nights) })}`, { signal })
+export const loadClimate = (at: Point, signal: AbortSignal) => call<Climate>(`/api/climate?${new URLSearchParams({ lat: at.lat.toFixed(1), lng: at.lng.toFixed(1) })}`, { signal })
+export const loadGuide = (city: City, quick: boolean, signal: AbortSignal) => call<Guide>(`/api/guide?${new URLSearchParams({ city: city.name, country: city.country, ...(quick && { quick: '1' }) })}`, { signal })
+export const loadCountryTips = (country: string, signal: AbortSignal) => call<CountryTips>(`/api/guide?${new URLSearchParams({ country })}`, { signal })
+export const loadCountry = (to: string, from: string | null, signal: AbortSignal) => call<Country>(`/api/country?${new URLSearchParams({ to, ...(from && { from }) })}`, { signal })
+export const loadPhotos = async (ids: string[], signal: AbortSignal) => (await call<{ photos: Record<string, string> }>(`/api/photos?ids=${ids.join(',')}`, { signal })).photos
+export const loadSeason = async (month: number, home: string, signal: AbortSignal) => (await call<{ places: SeasonPlace[] }>(`/api/season?${new URLSearchParams({ month: String(month), home })}`, { signal })).places
 export const loadSight = (id: string, signal: AbortSignal) => call<SightInfo>(`/api/sight?${new URLSearchParams({ id })}`, { signal })

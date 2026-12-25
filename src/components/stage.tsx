@@ -1,48 +1,40 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { CityMap, Pin } from '@/lib/city-map'
 import type { Globe } from '@/lib/globe'
 import { readLook, type LookName } from '@/lib/looks'
 import type { Route } from '@/lib/route'
 import type { City } from '@/lib/types'
-
-const LANDING_MS = 950
 
 type Props = {
   look: LookName
   busy: boolean
   tripId: string | null
   route: Route | null
-  /** The open city and its sights. The globe dives to it and becomes a street map. */
-  scene: { city: City; pins: Pin[] } | null
-  sight: string | null
+  /** The open city, which the globe comes down to. */
+  city: City | null
+  /** Whether the guide is open on the other side of the globe. */
+  guided: boolean
   /** The stop being pointed at in the list. */
   pointed: number | null
   onCity: (name: string) => void
   onStop: (index: number) => void
-  onSight: (id: string) => void
   onFail: (message: string) => void
 }
 
-/** The planet behind everything, and the street map it turns into. */
-export function Stage({ look, busy, tripId, route, scene, sight, pointed, onCity, onStop, onSight, onFail }: Props) {
+/** The planet behind everything. */
+export function Stage({ look, busy, tripId, route, city, guided, pointed, onCity, onStop, onFail }: Props) {
   const globeHost = useRef<HTMLDivElement>(null)
   const labels = useRef<HTMLDivElement>(null)
-  const mapHost = useRef<HTMLDivElement>(null)
   const shade = useRef<HTMLDivElement>(null)
   const globe = useRef<Globe | null>(null)
-  const map = useRef<CityMap | null>(null)
   const drawn = useRef<string | null>(null)
-  const latest = useRef(scene)
   const [made, setMade] = useState(false)
   const [ready, setReady] = useState(false)
-  const [landed, setLanded] = useState(false)
   const firstStop = route?.points[0]?.home ? 1 : 0
 
   const pickCity = useEffectEvent((name: string) => onCity(name))
   const pickStop = useEffectEvent((point: number) => { if (point >= firstStop) onStop(point - firstStop) })
-  const pickSight = useEffectEvent((id: string) => onSight(id))
   const fail = useEffectEvent((message: string) => onFail(message))
 
   useEffect(() => {
@@ -62,77 +54,34 @@ export function Stage({ look, busy, tripId, route, scene, sight, pointed, onCity
     return () => {
       cancelled = true
       globe.current?.dispose()
-      map.current?.dispose()
-      globe.current = map.current = null
+      globe.current = null
     }
   }, [])
 
-  useEffect(() => {
-    globe.current?.setLook(look)
-    map.current?.setLook(look)
-  }, [look])
+  useEffect(() => globe.current?.setLook(look), [look])
   useEffect(() => globe.current?.setBusy(busy), [busy, made])
   useEffect(() => globe.current?.highlight(pointed === null ? null : pointed + firstStop), [pointed, firstStop, made])
 
   const shape = route && JSON.stringify(route)
   useEffect(() => {
     if (!made) return
-    if (shape) globe.current?.showRoute(JSON.parse(shape), drawn.current !== tripId)
+    if (shape) globe.current?.showRoute(JSON.parse(shape), drawn.current !== tripId, guided)
     else if (drawn.current) globe.current?.reset()
     drawn.current = tripId
-  }, [made, shape, tripId])
+  }, [made, shape, tripId, guided])
 
-  const pinned = scene && JSON.stringify([scene.city.lat, scene.city.lng, scene.pins])
+  const [lat, lng] = city ? [city.lat, city.lng] : [null, null]
   useEffect(() => {
-    latest.current = scene
-    if (scene) map.current?.show(scene.city, scene.pins, true)
-    // The scene is a new object on every edit; only its contents matter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pinned])
-  useEffect(() => map.current?.select(sight), [sight, pinned, landed])
-
-  const open = scene !== null
-  useEffect(() => {
-    if (!open || !made) return
-    let cancelled = false
-    const land = async () => {
-      globe.current?.dive(latest.current!.city)
-      const falling = new Promise((resolve) => setTimeout(resolve, LANDING_MS))
-      const { CityMap } = await import('@/lib/city-map')
-      if (cancelled) return
-      map.current ??= new CityMap(mapHost.current!, readLook(), (id) => pickSight(id))
-      map.current.show(latest.current!.city, latest.current!.pins, false)
-      await Promise.all([map.current.settled(), falling])
-      if (!cancelled) setLanded(true)
-    }
-    land().catch(() => { if (!cancelled) fail('The street map can’t load right now. Your plan is still here.') })
-    return () => {
-      cancelled = true
-      setLanded(false)
-      globe.current?.surface()
-    }
-  }, [open, made])
-
-  // Fetches the map's code while the route is still being drawn, so the first dive is quick.
-  useEffect(() => {
-    if (!tripId) return
-    const timer = setTimeout(() => void import('@/lib/city-map').catch(() => {}), 2500)
-    return () => clearTimeout(timer)
-  }, [tripId])
-
-  // The globe stops drawing once the map covers it.
-  useEffect(() => {
-    if (!landed) return globe.current?.setPaused(false)
-    const timer = setTimeout(() => globe.current?.setPaused(true), 700)
-    return () => clearTimeout(timer)
-  }, [landed])
+    if (!made) return
+    if (lat !== null) globe.current?.dive({ lat, lng })
+    else globe.current?.surface()
+  }, [made, lat, lng])
 
   return (
     <>
       <div ref={globeHost} className={ready ? 'globe ready' : 'globe'} aria-hidden="true" />
       <div ref={labels} className="overlay" aria-hidden="true" />
-      <div ref={mapHost} className={landed ? 'map landed' : 'map'} inert={!landed} />
-      <div ref={shade} className="shade" aria-hidden="true" data-map={landed} data-trip={route !== null} />
+      <div ref={shade} className="shade" aria-hidden="true" data-trip={route !== null} data-guided={guided} />
     </>
   )
 }

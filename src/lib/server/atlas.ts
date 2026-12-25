@@ -17,6 +17,8 @@ const DAY_TRIP_KM = 100
 const ISLAND_RANGE_KM = 22
 const OWN_ISLAND = 100_000
 
+/** Shared by every copy of this module, because Cloudflare prepares the data once, while the program starts (see cloudflare/worker.ts). */
+const shared = globalThis as { tripAtlas?: ReturnType<typeof build>; tripPulls?: Pull[] }
 const load = <T>(name: string): T => JSON.parse(readFileSync(join(process.cwd(), 'src/data', name), 'utf8'))
 /** Letters that have no accent to strip. scripts/build-data.py does the same. */
 const LETTERS: Record<string, string> = { ø: 'o', đ: 'd', ð: 'd', ł: 'l', ı: 'i', ħ: 'h', ə: 'a', æ: 'ae', œ: 'oe', ß: 'ss', þ: 'th' }
@@ -33,8 +35,8 @@ const COUNTRY_ALIASES: Record<string, string> = {
 const PART_OF: Record<string, string> = { hongkong: 'china', macau: 'china', frenchpolynesia: 'france', puertorico: 'unitedstates', guam: 'unitedstates', greenland: 'denmark', faroeislands: 'denmark', gibraltar: 'unitedkingdom', vatican: 'italy' }
 const countryKey = (country: string) => COUNTRY_ALIASES[plain(country)] ?? plain(country)
 
-function build() {
-  const entries = load<PlaceRow[]>('places.json').map((row): Entry => ({ row, key: plain(row[0]), country: plain(row[1]) }))
+function build(read = load) {
+  const entries = read<PlaceRow[]>('places.json').map((row): Entry => ({ row, key: plain(row[0]), country: plain(row[1]) }))
   const byKey = new Map<string, Entry[]>()
   const remember = (key: string, entry: Entry) => {
     const list = byKey.get(key)
@@ -42,10 +44,10 @@ function build() {
     else if (!list.includes(entry)) list.push(entry)
   }
   for (const entry of entries) remember(entry.key, entry)
-  for (const [alias, index] of load<[string, number][]>('aliases.json')) remember(alias, entries[index])
+  for (const [alias, index] of read<[string, number][]>('aliases.json')) remember(alias, entries[index])
   for (const list of byKey.values()) list.sort((a, b) => b.row[4] - a.row[4])
 
-  const { kinds, rows } = load<{ kinds: [label: string, topic: Topic, minutes: number][]; rows: SightRow[] }>('sights.json')
+  const { kinds, rows } = read<{ kinds: [label: string, topic: Topic, minutes: number][]; rows: SightRow[] }>('sights.json')
   const grid = new Map<string, SightRow[]>()
   for (const row of rows) {
     const cell = cellOf(row[3], row[4])
@@ -53,12 +55,11 @@ function build() {
     if (list) list.push(row)
     else grid.set(cell, [row])
   }
-  const countries = load<Record<string, [level: number, region: string, rail: City['rail']]>>('countries.json')
+  const countries = read<Record<string, [level: number, region: string, rail: City['rail']]>>('countries.json')
   return { entries, byKey, kinds, grid, countries }
 }
 
-let cached: ReturnType<typeof build> | undefined
-const atlas = () => (cached ??= build())
+const atlas = () => (shared.tripAtlas ??= build())
 
 function sightsNear(here: Point, country: string, small: boolean): Sight[] {
   const { grid, kinds, countries } = atlas()
@@ -116,8 +117,7 @@ function find({ city, country }: PlaceRef): Entry | null {
   return typo.sort((a, b) => b.row[4] - a.row[4])[0] ?? (entries.some((entry) => entry.country === wanted) ? null : same[0]) ?? null
 }
 
-type Pull = { entry: Entry; score: number; byTopic: Partial<Record<Topic, number>>; best: string[] }
-let pulls: Pull[] | undefined
+type Pull = { entry: Entry; score: number; byTopic: Partial<Record<Topic, number>>; best: string[]; ids: string[] }
 
 /** Mountains and ruins that the map lists as places, but where you can't really stay or easily get to. */
 const NO_BASE = new Set(['Gokyo', 'Kanchenjunga', 'Nanda Devi National Park', 'Tukuche', 'Qumran', 'Namangan', 'Mont Blanc', 'Mount Everest', 'Dingboche', 'Khangchendzonga National Park', 'Langtang National Park', 'Dudhsagar Falls'])
@@ -129,7 +129,7 @@ const VAGUE = /metropolitan city|district|province|national park|reserve|region/
 
 /** Places worth travelling to, by how famous the sights around them are. Worked out once, then kept. */
 function attractions(): Pull[] {
-  if (pulls) return pulls
+  if (shared.tripPulls) return shared.tripPulls
   const { grid, kinds, entries } = atlas()
   const all: Pull[] = []
   for (const entry of entries) {
@@ -148,13 +148,25 @@ function attractions(): Pull[] {
       const count = (counts[topic] = (counts[topic] ?? 0) + 1)
       if (count <= 4) byTopic[topic] = (byTopic[topic] ?? 0) + row[5] * 0.75 ** (count - 1)
     }
-    all.push({ entry, byTopic, score: near.slice(0, 8).reduce((sum, row, i) => sum + row[5] * 0.82 ** i, 0), best: near.slice(0, 3).map((row) => row[1]) })
+    all.push({ entry, byTopic, score: near.slice(0, 8).reduce((sum, row, i) => sum + row[5] * 0.82 ** i, 0), best: near.slice(0, 3).map((row) => row[1]), ids: near.slice(0, 3).map((row) => `Q${row[0]}`) })
   }
-  return (pulls = all.sort((a, b) => b.score - a.score))
+  return (shared.tripPulls = all.sort((a, b) => b.score - a.score))
+}
+
+type SavedPull = [entry: number, score: number, byTopic: Pull['byTopic'], best: string[], ids: string[]]
+/** The attractions as plain numbers, to be worked out before going online. */
+export function savePulls(): SavedPull[] {
+  const at = new Map(atlas().entries.map((entry, i) => [entry, i]))
+  return attractions().map((p) => [at.get(p.entry)!, p.score, p.byTopic, p.best, p.ids])
+}
+/** Prepares everything from files that are already in memory. */
+export function prepare(files: Record<string, unknown>, saved: SavedPull[]) {
+  const { entries } = (shared.tripAtlas = build(<T>(name: string) => files[name] as T))
+  shared.tripPulls = saved.map(([i, score, byTopic, best, ids]) => ({ entry: entries[i], score, byTopic, best, ids }))
 }
 
 /** The best places within a distance, without two that are next to each other. */
-export function placesWithin(from: City, distance: number, topic: Topic | null, limit: number): { city: City; best: string[]; score: number }[] {
+export function placesWithin(from: City, distance: number, topic: Topic | null, limit: number): { city: City; best: string[]; ids: string[]; score: number }[] {
   const chosen: Pull[] = []
   const apart = (a: Pull, b: Pull) => km({ lat: a.entry.row[2], lng: a.entry.row[3] }, { lat: b.entry.row[2], lng: b.entry.row[3] })
   const strength = (p: Pull) => (topic ? (p.byTopic[topic] ?? 0) : p.score)
@@ -169,7 +181,7 @@ export function placesWithin(from: City, distance: number, topic: Topic | null, 
     const base = near.map((n) => n.p).filter((other) => apart(other, p) <= 30 && strength(other) >= strength(p) * 0.6).sort((a, b) => known(b) - known(a))[0] ?? p
     if (!chosen.some((c) => apart(c, base) < 40)) chosen.push(base)
   }
-  return chosen.map((p) => ({ city: { ...describe(p.entry), sights: [] }, best: p.best, score: strength(p) }))
+  return chosen.map((p) => ({ city: { ...describe(p.entry), sights: [] }, best: p.best, ids: p.ids, score: strength(p) }))
 }
 
 export function findCity(ref: PlaceRef): City | null {

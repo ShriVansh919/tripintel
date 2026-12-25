@@ -20,6 +20,10 @@ const HOME = { lat: 22, lng: 62 }
 const ARC_POINTS = 96
 const HOME_LIFT = 0.17
 const TRIP_LIFT = 0.29
+/** How far right of the middle the planet sits when only the left side has text. */
+const ASIDE = 0.17
+/** Three columns fit from this width. */
+export const WIDE = 1100
 
 const earthVertex = /* glsl */ `
   varying vec2 vUv; varying vec3 vNormalW; varying vec3 vPositionW;
@@ -136,9 +140,11 @@ export class Globe {
   private legMs = legPace(1)
   private framed: { center: THREE.Vector3; distance: number } | null = null
   private dived = false
+  private guided = false
   private reach = 0
   /** How far up the planet sits on phones, as part of the screen height. */
   private lift = HOME_LIFT
+  private aside = ASIDE
   private targets: Target[] = []
   private pressed: { x: number; y: number; at: number } | null = null
   /** Shared by every material, so changing a tint recolours the whole scene. */
@@ -237,9 +243,10 @@ export class Globe {
   }
 
   /** Shows a route. A fresh one is drawn journey by journey; an edited one just updates. */
-  showRoute({ points, lines }: Route, fresh: boolean) {
+  showRoute({ points, lines }: Route, fresh: boolean, guided: boolean) {
     this.clear()
     this.hasTrip = true
+    this.guided = guided
     const animate = fresh && !this.calm
     this.legMs = legPace(lines.length)
     const begin = performance.now() + ROUTE_DELAY_MS
@@ -262,27 +269,17 @@ export class Globe {
     if (!this.dived) this.fly(center, this.framed.distance, fresh ? 2400 : 1200)
   }
 
-  /** Falls towards a city, to hand over to the street map. */
+  /** Comes down over a city. */
   dive(point: Point) {
     this.dived = true
-    this.controls.enabled = false
-    this.overlay.classList.add('away')
-    this.fly(toVector(point), 1.13, 1300)
+    this.fly(toVector(point), this.isNarrow() ? 1.9 : 1.62, 1500)
   }
 
   /** Climbs back out to the whole route. */
   surface() {
     if (!this.dived) return
     this.dived = false
-    this.controls.enabled = true
-    this.overlay.classList.remove('away')
     if (this.framed) this.fly(this.framed.center, this.framed.distance, 1300)
-  }
-
-  /** Stops drawing while something covers the globe. */
-  setPaused(paused: boolean) {
-    cancelAnimationFrame(this.frame)
-    if (!paused && !this.disposed) this.frame = requestAnimationFrame(this.tick)
   }
 
   highlight(index: number | null) {
@@ -327,13 +324,18 @@ export class Globe {
 
   /** How far back the camera must be for points this far from the centre to fit beside the text. */
   private distanceFor(spread: number) {
-    const [across, down] = this.isNarrow() ? [0.58, 0.23] : [0.52, 0.72]
+    const [across, down] = this.isNarrow() ? [0.58, 0.23] : this.isFramed() ? [0.2, 0.62] : [0.52, 0.72]
     const room = Math.min(across * this.camera.aspect, down) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))
     return Math.cos(spread) + Math.sin(Math.min(spread, Math.PI / 2)) / room
   }
 
   private textEdge() {
-    return this.isNarrow() ? 8 : this.size.width * 0.42
+    return this.isNarrow() ? 8 : this.isFramed() ? this.size.width * 0.355 : this.size.width * 0.42
+  }
+
+  /** Whether there is text on both sides. */
+  private isFramed() {
+    return this.hasTrip && this.guided && this.size.width >= WIDE
   }
 
   private isNarrow() {
@@ -368,7 +370,7 @@ export class Globe {
   }
 
   private targetAt(x: number, y: number) {
-    return this.dived ? undefined : this.targets.find(({ box: [left, top, right, bottom] }) => x >= left && x <= right && y >= top && y <= bottom)
+    return this.targets.find(({ box: [left, top, right, bottom] }) => x >= left && x <= right && y >= top && y <= bottom)
   }
 
   private addMarker(place: RoutePoint, showAt: number) {
@@ -483,7 +485,7 @@ export class Globe {
   private makeRoom() {
     const { width, height } = this.size
     if (this.isNarrow()) this.camera.setViewOffset(width, height, 0, height * this.lift, width, height)
-    else this.camera.setViewOffset(width, height, -width * 0.17, 0, width, height)
+    else this.camera.setViewOffset(width, height, -width * this.aside, 0, width, height)
   }
 
   private tick = (now: number) => {
@@ -503,9 +505,14 @@ export class Globe {
       this.lift = this.calm ? lift : THREE.MathUtils.lerp(this.lift, lift, 0.06)
       this.makeRoom()
     }
+    const aside = this.isFramed() ? 0 : ASIDE
+    if (Math.abs(aside - this.aside) > 0.0004) {
+      this.aside = this.calm ? aside : THREE.MathUtils.lerp(this.aside, aside, 0.05)
+      this.makeRoom()
+    }
     this.controls.autoRotate = !this.calm && !this.flight && (this.busy || (!this.hasTrip && now > this.idleAt))
     this.controls.autoRotateSpeed = this.busy ? -5 : -0.35
-    this.controls.minDistance = this.flight || this.dived ? 1.08 : 1.35
+    this.controls.minDistance = 1.35
     this.controls.update()
 
     if (this.nextTints) {
@@ -534,8 +541,10 @@ export class Globe {
     if (this.isNarrow()) return
     const { width, height } = this.size
     const radius = height / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.sqrt(Math.max(0.01, this.camera.position.lengthSq() - 1))
-    const leftEdge = width * 0.67 - radius
-    const reach = THREE.MathUtils.smoothstep(width * 0.33 - leftEdge, 0, width * 0.24)
+    const leftEdge = width * (0.5 + this.aside) - radius
+    // Between two panels there is less room, so its rim is dimmed sooner.
+    const [edge, fade] = this.isFramed() ? [0.4, 0.1] : [0.33, 0.24]
+    const reach = THREE.MathUtils.smoothstep(width * edge - leftEdge, 0, width * fade)
     if (Math.abs(reach - this.reach) < 0.01) return
     this.reach = reach
     this.events.onReach(reach)
@@ -583,6 +592,7 @@ export class Globe {
       return true
     })
 
+    const [left, right] = this.isFramed() ? [this.textEdge(), this.size.width - this.textEdge()] : [4, this.size.width - 4]
     for (const marker of shown) {
       const { x, y } = place(marker.position)
 
@@ -591,7 +601,7 @@ export class Globe {
       const spots = [[12, -11], [-12 - w, -11], [-w / 2, -34], [-w / 2, 12]]
       const free = [marker.side, 0, 1, 2, 3].find((side) => {
         const [dx, dy] = spots[side]
-        return x + dx > 4 && x + dx + w < this.size.width - 4 && !blocked(x + dx, y + dy, w, 22)
+        return x + dx > left && x + dx + w < right && !blocked(x + dx, y + dy, w, 22)
       })
       marker.label.style.opacity = free === undefined ? '0' : '1'
       if (free === undefined) continue
@@ -611,7 +621,7 @@ export class Globe {
       let show = count < limit && city.position.dot(direction) > horizon + (near > 3 ? 0.22 : 0.06)
       if (show) {
         const { x, y } = place(city.position)
-        const inView = x > this.textEdge() && x < this.size.width - city.width - 12 && y > 12 && y < this.size.height * (this.isNarrow() ? 0.6 : 0.97)
+        const inView = x > this.textEdge() && x < (this.isFramed() ? right : this.size.width - 4) - city.width - 8 && y > 12 && y < this.size.height * (this.isNarrow() ? 0.6 : 0.97)
         show = inView && !blocked(x - 6, y - 14, city.width + 24, 28)
         if (show) {
           city.element.style.transform = `translate(${x + 8}px, ${y - 9}px)`

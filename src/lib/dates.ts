@@ -23,3 +23,6 @@ export function duration(minutes: number) {
   if (hours >= 10 || !rest) return `${Math.round(minutes / 60)} h`
   return `${hours} h ${rest} min`
 }
+
+/** Two dates as short as they can be: "12 to 14 Nov", or "30 Nov to 2 Dec". */
+export const dateSpan = (from: string, to: string) => `${from.slice(0, 7) === to.slice(0, 7) && from !== to ? Number(from.slice(8)) : shortDate(from)} to ${shortDate(to)}`

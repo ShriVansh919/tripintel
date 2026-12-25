@@ -9,7 +9,8 @@ const Input = z.object({
   nights: z.coerce.number().int().min(1).max(MAX_NIGHTS),
 })
 const numbers = z.array(z.number().nullable())
-const Reply = z.object({ daily: z.object({ temperature_2m_max: numbers, temperature_2m_min: numbers, precipitation_sum: numbers }) })
+const texts = z.array(z.string())
+const Reply = z.object({ daily: z.object({ temperature_2m_max: numbers, temperature_2m_min: numbers, precipitation_sum: numbers, sunrise: texts, sunset: texts, time: texts, weather_code: numbers, precipitation_probability_max: numbers.optional() }) })
 
 const FORECAST_DAYS = 14
 
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
   }
   const query = new URLSearchParams({
     latitude: lat.toFixed(2), longitude: lng.toFixed(2), start_date: first, end_date: last,
-    daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum', timezone: 'auto',
+    daily: `temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset,weather_code${forecast ? ',precipitation_probability_max' : ''}`, timezone: 'auto',
   })
   try {
     const response = await fetch(`https://${forecast ? 'api.open-meteo.com/v1/forecast' : 'archive-api.open-meteo.com/v1/archive'}?${query}`, {
@@ -44,8 +45,12 @@ export async function GET(request: Request) {
     const average = (list: number[]) => Math.round(list.reduce((a, b) => a + b, 0) / list.length)
     const rain = known(daily.precipitation_sum)
     if (!known(daily.temperature_2m_max).length || !rain.length) throw new Error('no data')
+    const at = (list: (number | null)[] | undefined, i: number) => Math.round(list?.[i] ?? 0)
+    // Only a real forecast is shown day by day; last year's Tuesday says little about this one.
+    const list = forecast ? daily.time.map((date, i) => ({ date, high: at(daily.temperature_2m_max, i), low: at(daily.temperature_2m_min, i), chance: at(daily.precipitation_probability_max, i), code: at(daily.weather_code, i) })) : []
+    const middle = Math.floor(daily.sunrise.length / 2)
     return Response.json(
-      { forecast, high: average(known(daily.temperature_2m_max)), low: average(known(daily.temperature_2m_min)), wetDays: rain.filter((mm) => mm >= 1).length, days: rain.length },
+      { forecast, list, sun: [daily.sunrise[middle].slice(11, 16), daily.sunset[middle].slice(11, 16)], high: average(known(daily.temperature_2m_max)), low: average(known(daily.temperature_2m_min)), wetDays: rain.filter((mm) => mm >= 1).length, days: rain.length },
       { headers: { 'cache-control': 'public, max-age=10800' } },
     )
   } catch (error) {

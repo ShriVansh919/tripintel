@@ -3,10 +3,11 @@
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useId, useState, type CSSProperties, type RefObject } from 'react'
 import { Money, Reveal, RIDE_NAMES, RideIcon, Stepper, type Currency } from '@/components/bits'
-import { LiveCheck } from '@/components/live-check'
+import { Photo } from '@/components/photo'
 import { PlaceSearch } from '@/components/place-search'
 import { later, TrainList, titleOf } from '@/components/trains'
-import { duration, shortDate } from '@/lib/dates'
+import { usePhotos } from '@/components/use-info'
+import { dateSpan, duration } from '@/lib/dates'
 import { removeStop, setNights, setRide, setTrain } from '@/lib/edits'
 import { rideLink } from '@/lib/links'
 import { formatMoney, readAmount } from '@/lib/money'
@@ -14,7 +15,7 @@ import { buildPlan, fitBudget, type Book, type Costs, type Leg, type Plan, type 
 import { legPace, ROUTE_DELAY_MS } from '@/lib/route'
 import { clock } from '@/lib/schedule'
 import { MAX_NIGHTS, MAX_PEOPLE, MAX_STOPS, type PlaceRef, type Train, type Trip } from '@/lib/trip'
-import type { City } from '@/lib/types'
+import type { City, Sight } from '@/lib/types'
 
 type Props = {
   trip: Trip
@@ -24,8 +25,11 @@ type Props = {
   heading: RefObject<HTMLHeadingElement | null>
   /** True while a city is open on top of the route. */
   away: boolean
-  /** Whether the server can search the web. */
-  live: boolean
+  /** The journey that is open, which the guide's map follows. */
+  openLeg: number | null
+  onLeg: (leg: number | null) => void
+  /** Brings up the guide, on screens where it is hidden. */
+  onMap: () => void
   onChange: (trip: Trip, message?: string) => void
   onOpen: (stop: number) => void
   onPoint: (stop: number | null) => void
@@ -36,13 +40,14 @@ type Props = {
 
 const refOf = (city: City): PlaceRef => ({ city: city.name, country: city.country })
 
-export function RouteView({ trip, book, plan, currency, heading, away, live, onChange, onOpen, onPoint, onAddCity, onOrigin, onShare }: Props) {
-  const [openLeg, setOpenLeg] = useState<number | null>(null)
+export function RouteView({ trip, book, plan, currency, heading, away, openLeg, onLeg, onMap, onChange, onOpen, onPoint, onAddCity, onOrigin, onShare }: Props) {
   const [changingHome, setChangingHome] = useState(false)
   const [copied, setCopied] = useState(false)
   const [drawn, setDrawn] = useState(false)
   const home = plan.legs.find((leg) => leg.home)?.to
   const pace = { '--pace': `${legPace(plan.legs.length)}ms`, '--wait': `${ROUTE_DELAY_MS}ms` } as CSSProperties
+  const best = plan.stops.map(bestOf)
+  const photos = usePhotos(best.flatMap((sights) => sights.map((s) => s.id)))
   const over = trip.budget ? plan.costs.total * currency.rate - trip.budget.amount : 0
 
   // The line in the list fills in step with the route on the globe, but only the first time.
@@ -59,7 +64,7 @@ export function RouteView({ trip, book, plan, currency, heading, away, live, onC
     return leg && (
       <Journey
         key={`to-${stop}`} leg={leg} order={index} open={openLeg === index} people={trip.people} currency={currency}
-        onToggle={() => setOpenLeg(openLeg === index ? null : index)} onPick={(ride) => onChange(setRide(trip, stop, ride))}
+        onMap={onMap} onToggle={() => onLeg(openLeg === index ? null : index)} onPick={(ride) => onChange(setRide(trip, stop, ride))}
         onTrain={(train) => onChange(setTrain(trip, stop, train, book), plan.stops[stop] ? `${plan.stops[stop].city.name} is planned around this train.` : undefined)}
       />
     )
@@ -92,7 +97,7 @@ export function RouteView({ trip, book, plan, currency, heading, away, live, onC
             <StopRows key={`${stop.city.name}|${plan.stops.slice(0, i).filter((s) => s.city === stop.city).length}`}>
               {home ? journey(i) : i > 0 && journey(i - 1)}
               <Stop
-                stop={stop} index={i} reached={home ? i + 0.85 : i - 0.15} onOpen={() => onOpen(i)} onPoint={onPoint} onNights={(nights) => onChange(setNights(trip, i, nights, book))}
+                stop={stop} best={best[i]} photo={best[i].map((s) => photos[s.id]).find(Boolean)} index={i} reached={home ? i + 0.85 : i - 0.15} onOpen={() => onOpen(i)} onPoint={onPoint} onNights={(nights) => onChange(setNights(trip, i, nights, book))}
                 onRemove={plan.stops.length > 1 ? () => onChange(removeStop(trip, i), `${stop.city.name} removed.`) : undefined}
               />
             </StopRows>
@@ -102,7 +107,6 @@ export function RouteView({ trip, book, plan, currency, heading, away, live, onC
         </ol>
 
         {plan.stops.length < MAX_STOPS && <PlaceSearch label="Add a city" onPick={onAddCity} />}
-        {live && <LiveCheck trip={trip} plan={plan} />}
         <CostList costs={plan.costs} currency={currency} />
         <Budget trip={trip} book={book} plan={plan} currency={currency} over={over} onChange={onChange} />
       </div>
@@ -122,13 +126,15 @@ export function RouteView({ trip, book, plan, currency, heading, away, live, onC
   )
 }
 
+const bestOf = ({ days }: PlannedStop) => days.flatMap((day) => day.sights).sort((a, b) => b.fame - a.fame).slice(0, 3)
+
 /** Keeps a stop and the journey to it together when the route changes. */
 const StopRows = ({ children }: { children: React.ReactNode }) => <>{children}</>
 
 function Dates({ trip, end, onChange }: { trip: Trip; end: string | null; onChange: (start: string | null) => void }) {
   return (
     <label className="dates">
-      <span>{trip.start && end ? `${shortDate(trip.start)} to ${shortDate(end)}` : 'Add dates'}</span>
+      <span>{trip.start && end ? dateSpan(trip.start, end) : 'Add dates'}</span>
       <input
         type="date" aria-label="First day" value={trip.start ?? ''} onChange={(event) => onChange(event.target.value || null)}
         onClick={(event) => {
@@ -143,23 +149,25 @@ function Dates({ trip, end, onChange }: { trip: Trip; end: string | null; onChan
   )
 }
 
-function Stop({ stop: { city, days, arrive, leave, stop }, index, reached, onOpen, onPoint, onNights, onRemove }: { stop: PlannedStop; index: number; reached: number; onOpen: () => void; onPoint: (stop: number | null) => void; onNights: (nights: number) => void; onRemove?: () => void }) {
-  const best = days.flatMap((day) => day.sights).sort((a, b) => b.fame - a.fame).slice(0, 3)
+function Stop({ stop: { city, arrive, leave, stop }, best, photo, index, reached, onOpen, onPoint, onNights, onRemove }: { stop: PlannedStop; best: Sight[]; photo: string | undefined; index: number; reached: number; onOpen: () => void; onPoint: (stop: number | null) => void; onNights: (nights: number) => void; onRemove?: () => void }) {
   return (
     <li className="stop" style={{ '--i': index, '--at': reached } as CSSProperties} onPointerEnter={() => onPoint(index)} onPointerLeave={() => onPoint(null)}>
       <button id={`stop-${index}`} className="place" onClick={onOpen}>
-        <span className="name">{city.name}</span>
-        {arrive && leave && <span className="when">{shortDate(arrive)} to {shortDate(leave)}</span>}
-        {best.length > 0 && <span className="peek">{best.map((sight) => sight.name).join(', ')}</span>}
+        <Photo src={photo} />
+        <span className="about">
+          <span className="name">{city.name}</span>
+          {arrive && leave && <span className="when">{dateSpan(arrive, leave)}</span>}
+          {best.length > 0 && <span className="peek">{best.map((sight) => sight.name).join(', ')}</span>}
+        </span>
       </button>
       <Stepper value={stop.nights} unit="night" label={`Nights in ${city.name}`} max={MAX_NIGHTS} onChange={onNights} onRemove={onRemove} />
     </li>
   )
 }
 
-type JourneyProps = { leg: Leg; order: number; open: boolean; people: number; currency: Currency; onToggle: () => void; onPick: (ride: Leg['ride']['ride']) => void; onTrain: (train: Train) => void }
+type JourneyProps = { leg: Leg; order: number; open: boolean; people: number; currency: Currency; onMap: () => void; onToggle: () => void; onPick: (ride: Leg['ride']['ride']) => void; onTrain: (train: Train) => void }
 
-function Journey({ leg: { from, to, options, ride, date, train }, order, open, people, currency, onToggle, onPick, onTrain }: JourneyProps) {
+function Journey({ leg: { from, to, options, ride, date, train }, order, open, people, currency, onMap, onToggle, onPick, onTrain }: JourneyProps) {
   const panel = useId()
   // Trains are only looked up once someone opens the journey.
   const [seen, setSeen] = useState(open)
@@ -192,7 +200,9 @@ function Journey({ leg: { from, to, options, ride, date, train }, order, open, p
         </fieldset>
         {train && <p className="note trains-note">{titleOf(train)}, {duration(train.minutes)}. The fare is our estimate.</p>}
         {seen && byTrain && <TrainList from={from} to={to} date={date} picked={train} onPick={onTrain} />}
-        <a className="out" href={rideLink(ride, refOf(from), refOf(to), date, people)} target="_blank" rel="noreferrer">{ride.ride === 'flight' ? 'See live fares on Google Flights' : 'See the way on Google Maps'}</a>
+        {ride.ride === 'flight'
+          ? <a className="out" href={rideLink(ride, refOf(from), refOf(to), date, people)} target="_blank" rel="noreferrer">See live fares on Google Flights</a>
+          : <button className="out switched" onClick={onMap}>See the way on Google Maps</button>}
       </Reveal>
     </li>
   )

@@ -6,7 +6,7 @@ const HOUR = 3_600_000
 export function limiter(limit: number) {
   const visits = new Map<string, { count: number; reset: number }>()
   return (request: Request) => {
-    const visitor = request.headers.get('x-forwarded-for')?.split(',')[0] ?? 'local'
+    const visitor = (request.headers.get('cf-connecting-ip') ?? request.headers.get('x-forwarded-for'))?.split(',')[0] ?? 'local'
     const now = Date.now()
     if (visits.size > 5000) for (const [key, v] of visits) if (v.reset < now) visits.delete(key)
     const visit = visits.get(visitor)

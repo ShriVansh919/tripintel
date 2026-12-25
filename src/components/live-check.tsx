@@ -1,47 +1,55 @@
 'use client'
 
-import { useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { loadCheck, type Finding } from '@/lib/api'
-import type { Plan } from '@/lib/plan'
+import type { PlannedStop } from '@/lib/plan'
 import type { Trip } from '@/lib/trip'
 
 const KINDS: Record<Finding['kind'], string> = { closed: 'Closed', event: 'Happening', crowd: 'Busy', price: 'Price', scam: 'Scam', tip: 'Good to know' }
 
-type State = { city: string; findings: Finding[] | null; error: string }
+type State = { findings: Finding[] | null; error: string }
+type Store = { states: Record<string, State>; running: boolean }
+
+let store: Store = { states: {}, running: false }
+const EMPTY = store
+const watchers = new Set<() => void>()
+const watch = (change: () => void) => { watchers.add(change); return () => void watchers.delete(change) }
+function update(next: Partial<Store>) {
+  store = { ...store, ...next }
+  for (const change of watchers) change()
+}
 
 /** Searches the web for what could change this trip. Only runs when asked, because searches are limited. */
-export function LiveCheck({ trip, plan }: { trip: Trip; plan: Plan }) {
-  const [states, setStates] = useState<State[]>([])
-  const [running, setRunning] = useState(false)
-  const [checked, setChecked] = useState('')
-  const stops = plan.stops.filter((stop, i) => plan.stops.findIndex((other) => other.city === stop.city) === i)
-  const key = stops.map((stop) => `${stop.city.name}${stop.arrive}`).join()
-  const fresh = checked === key
+export function LiveCheck({ trip, stops: all }: { trip: Trip; stops: PlannedStop[] }) {
+  const { states, running } = useSyncExternalStore(watch, () => store, () => EMPTY)
+  const stops = all.filter((stop, i) => all.findIndex((other) => other.city === stop.city) === i)
+  const keyOf = ({ city, arrive, stop }: PlannedStop) => `${city.name}|${city.country}|${arrive}|${stop.nights}|${trip.people}`
+  const known = stops.flatMap((stop) => (states[keyOf(stop)] ? [{ city: stop.city.name, ...states[keyOf(stop)] }] : []))
+  const left = stops.filter((stop) => !states[keyOf(stop)])
 
   async function run() {
-    if (running) return
-    setRunning(true)
-    setChecked(key)
-    setStates(stops.map(({ city }) => ({ city: city.name, findings: null, error: '' })))
+    if (store.running) return
+    update({ running: true, states: { ...store.states, ...Object.fromEntries(left.map((stop) => [keyOf(stop), { findings: null, error: '' }])) } })
     // One city at a time, so the free AI isn't asked for everything at once.
-    for (const [i, { city, arrive, stop }] of stops.entries()) {
+    for (const planned of left) {
+      const { city, arrive, stop } = planned
       const result = await loadCheck(city, arrive!, stop.nights, trip.people, trip.likes, trip.origin?.country).then((findings) => ({ findings, error: '' }), (reason: Error) => ({ findings: [], error: reason.message }))
-      setStates((now) => now.map((state, n) => (n === i ? { ...state, ...result } : state)))
+      update({ states: { ...store.states, [keyOf(planned)]: result } })
     }
-    setRunning(false)
+    update({ running: false })
   }
 
   return (
-    <section className="check" aria-label="Before you go">
-      <h2>Before you go</h2>
+    <section className="part check">
+      <h3>What’s new on your dates</h3>
       {!trip.start
         ? <p className="note">Add dates to check closures, festivals, fees and scams for your trip.</p>
-        : !fresh && <><p className="note">Searches the web for closures, festivals, fees and scams on your dates.</p><button className="quiet strong" onClick={run}>Check my trip</button></>}
-      {fresh && (
+        : left.length > 0 && <><p className="note">Searches the web for closures, festivals, fees and scams.</p><button className="quiet strong" disabled={running} onClick={run}>{stops.length > 1 ? 'Check my trip' : `Check ${stops[0].city.name}`}</button></>}
+      {known.length > 0 && (
         <div aria-live="polite">
-          {states.map(({ city, findings, error }) => (
+          {known.map(({ city, findings, error }) => (
             <div key={city} className="city-check">
-              <h3>{city}</h3>
+              {stops.length > 1 && <h4>{city}</h4>}
               {!findings ? <p className="note pulse">Searching the web</p>
                 : error ? <p className="note">{error}</p>
                 : !findings.length ? <p className="note">Nothing found that changes your plan.</p>

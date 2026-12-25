@@ -4,13 +4,15 @@ import { ArrowLeft, ArrowRight, Plus, X } from 'lucide-react'
 import { Fragment, useEffect, useId, useState, type CSSProperties, type RefObject } from 'react'
 import { Money, plural, Reveal, Stepper, type Currency } from '@/components/bits'
 import { Lunch } from '@/components/food'
-import { loadHours, loadSight, loadWeather, type SightInfo, type Weather } from '@/lib/api'
-import { duration, shortDate, weekday, weekdayOf } from '@/lib/dates'
+import { Photo } from '@/components/photo'
+import { useGuide, usePhotos, useWeather } from '@/components/use-info'
+import { loadHours, loadSight, type SightInfo } from '@/lib/api'
+import { dateSpan, duration, weekday, weekdayOf } from '@/lib/dates'
 import { isIndoors, suggest } from '@/lib/days'
 import { km } from '@/lib/geo'
 import { addSight, moveStop, nearerElsewhere, removeSight, removeStop, setNights, setStay } from '@/lib/edits'
-import { hotelLink } from '@/lib/links'
-import { nightCost, type Book, type Plan } from '@/lib/plan'
+import type { SightFacts } from '@/lib/guide'
+import { nightCost, type Book, type Plan, type PlannedStop } from '@/lib/plan'
 import { clock, timetable, type Visit, type Week } from '@/lib/schedule'
 import { MAX_NIGHTS, type Trip } from '@/lib/trip'
 import { STAYS, type City, type Sight, type Stay } from '@/lib/types'
@@ -32,14 +34,17 @@ type Props = {
   sight: string | null
   currency: Currency
   heading: RefObject<HTMLHeadingElement | null>
+  away: boolean
   onDay: (day: number) => void
   onSight: (id: string | null) => void
+  /** Brings up the guide, on screens where it is hidden. */
+  onMap: () => void
   onChange: (trip: Trip, message?: string) => void
   onHop: (stop: number) => void
   onClose: () => void
 }
 
-export function CityView({ trip, book, plan, index, day, sight, currency, heading, onDay, onSight, onChange, onHop, onClose }: Props) {
+export function CityView({ trip, book, plan, index, day, sight, currency, heading, away, onDay, onSight, onMap, onChange, onHop, onClose }: Props) {
   const [adding, setAdding] = useState<'any' | 'indoors' | null>(null)
   const hours = useHours(plan.stops[index].city)
   const { stop, city, days, arrive, leave } = plan.stops[index]
@@ -49,6 +54,9 @@ export function CityView({ trip, book, plan, index, day, sight, currency, headin
   const hasIndoors = suggest(city, used, today.sights, 1, isIndoors).length > 0
   const { visits, lunch } = timetable(today.sights, city, today.start, today.date ? weekdayOf(today.date) : null, hours)
   const train = plan.legs.find((leg) => leg.to === city && leg.date === arrive)?.train
+  const { data: guide } = useGuide(city)
+  // Every sight that can show up here is asked for at once, so adding one doesn't wait for its photo.
+  const photos = usePhotos([...days.flatMap((d) => d.sights), ...[...city.sights].sort((a, b) => b.fame - a.fame)].map((s) => s.id))
   const showIdeas = adding !== null || !today.sights.length
   const before = plan.stops[index - 1]
   const after = plan.stops[index + 1]
@@ -59,15 +67,15 @@ export function CityView({ trip, book, plan, index, day, sight, currency, headin
   }
 
   return (
-    <section className="panel trip city-panel" aria-label={city.name}>
+    <section className="panel trip city-panel" aria-label={city.name} data-away={away} inert={away}>
       <div className="scroll">
         <button className="quiet back" onClick={onClose}><ArrowLeft size={16} strokeWidth={1.75} aria-hidden />{trip.title}</button>
         <h1 ref={heading} tabIndex={-1} className="title">{city.name}</h1>
         <div className="facts">
-          {arrive && leave && <span>{shortDate(arrive)} to {shortDate(leave)}</span>}
+          {arrive && leave && <span>{dateSpan(arrive, leave)}</span>}
           <Stepper value={stop.nights} unit="night" label={`Nights in ${city.name}`} max={MAX_NIGHTS} onChange={(nights) => onChange(setNights(trip, index, nights, book))} />
         </div>
-        {arrive && <WeatherLine city={city} start={arrive} nights={stop.nights} />}
+        {arrive && <WeatherLine stop={plan.stops[index]} />}
 
         <fieldset className="stays">
           <legend>Stay <small>per night for {trip.people === 1 ? '1 person' : `${trip.people} people`}</small></legend>
@@ -79,7 +87,6 @@ export function CityView({ trip, book, plan, index, day, sight, currency, headin
             </label>
           ))}
         </fieldset>
-        <a className="out" href={hotelLink({ city: city.name, country: city.country }, arrive, leave, trip.people)} target="_blank" rel="noreferrer">See hotels on Booking.com</a>
 
         <fieldset className="days">
           <legend className="hidden">Day</legend>
@@ -96,7 +103,7 @@ export function CityView({ trip, book, plan, index, day, sight, currency, headin
         <ol className="sights">
           {visits.map((visit, i) => { const s = visit.sight; return (
             <Fragment key={s.id}>
-            <SightRow city={city} visit={visit} sight={s} number={i + 1} open={s.id === sight} onToggle={() => onSight(s.id === sight ? null : s.id)} onRemove={() => onChange(removeSight(trip, index, s.id), `${s.name} removed.`)} />
+            <SightRow city={city} visit={visit} sight={s} number={i + 1} photo={photos[s.id]} facts={guide?.sights[s.id]} onMap={onMap} open={s.id === sight} onToggle={() => onSight(s.id === sight ? null : s.id)} onRemove={() => onChange(removeSight(trip, index, s.id), `${s.name} removed.`)} />
             {lunch?.after === i && <Lunch at={lunch.from} near={s} />}
             </Fragment>
           ) })}
@@ -117,7 +124,8 @@ export function CityView({ trip, book, plan, index, day, sight, currency, headin
                 {ideas.map((idea) => (
                   <li key={idea.id}>
                     <button onClick={() => onChange(addSight(trip, index, day, idea.id, book))}>
-                      <span>{idea.name}<small>{about(idea, city)}</small></span>
+                      <Photo src={photos[idea.id]} />
+                      <span>{idea.name}<small>{about(idea, city)}{guide?.sights[idea.id]?.price && `. ${feeLine(guide.sights[idea.id].price)}`}</small></span>
                       <Plus size={16} strokeWidth={2} aria-hidden />
                     </button>
                   </li>
@@ -158,13 +166,8 @@ function useHours(city: City) {
   return hours
 }
 
-function WeatherLine({ city, start, nights }: { city: City; start: string; nights: number }) {
-  const [weather, setWeather] = useState<Weather | null>(null)
-  useEffect(() => {
-    const abort = new AbortController()
-    loadWeather(city, start, nights, abort.signal).then(setWeather).catch(() => {})
-    return () => abort.abort()
-  }, [city, start, nights])
+function WeatherLine({ stop }: { stop: PlannedStop }) {
+  const weather = useWeather([stop])?.[0]
   if (!weather) return <p className="weather" />
   const { forecast, high, low, wetDays, days } = weather
   return (
@@ -174,7 +177,12 @@ function WeatherLine({ city, start, nights }: { city: City; start: string; night
   )
 }
 
-function SightRow({ sight, visit, city, number, open, onToggle, onRemove }: { sight: Sight; visit: Visit; city: City; number: number; open: boolean; onToggle: () => void; onRemove: () => void }) {
+/** The first price in a longer note about fees. */
+const feeLine = (price: string) => price.split(/[;.](?=\s)|, but |\n/)[0]
+
+type SightRowProps = { sight: Sight; visit: Visit; city: City; number: number; photo: string | undefined; facts: SightFacts | undefined; open: boolean; onMap: () => void; onToggle: () => void; onRemove: () => void }
+
+function SightRow({ sight, visit, city, number, photo, facts, open, onMap, onToggle, onRemove }: SightRowProps) {
   const panel = useId()
   // Details load the first time a sight is opened, then stay for a smooth close.
   const [seen, setSeen] = useState(open)
@@ -183,33 +191,42 @@ function SightRow({ sight, visit, city, number, open, onToggle, onRemove }: { si
     <li className="sight" data-open={open} style={{ '--i': number } as CSSProperties}>
       <button className="row" aria-expanded={open} aria-controls={panel} onClick={onToggle}>
         <i aria-hidden="true">{number}</i>
-        <span>{sight.name}<small><span className="time">{clock(visit.from)} to {clock(visit.until)}</span>, {about(sight, city).replace(/, [^,]*(min|h)\b/, '')}</small>{visit.warning && <small className="warning">{visit.warning}</small>}</span>
+        <span>{sight.name}<small><span className="time">{clock(visit.from)} to {clock(visit.until)}</span>, {about(sight, city).replace(/, [^,]*(min|h)\b/, '')}</small>{facts?.price && <small className="fee">{feeLine(facts.price)}</small>}{visit.warning && <small className="warning">{visit.warning}</small>}</span>
+        <Photo src={photo} />
       </button>
       <button className="icon" aria-label={`Remove ${sight.name}`} onClick={onRemove}><X size={16} strokeWidth={1.75} aria-hidden /></button>
-      <Reveal id={panel} open={open}>{seen && <SightDetails id={sight.id} name={sight.name} />}</Reveal>
+      <Reveal id={panel} open={open}>{seen && <SightDetails id={sight.id} name={sight.name} facts={facts} onMap={onMap} />}</Reveal>
     </li>
   )
 }
 
-function SightDetails({ id, name }: { id: string; name: string }) {
+function SightDetails({ id, name, facts, onMap }: { id: string; name: string; facts: SightFacts | undefined; onMap: () => void }) {
   const [info, setInfo] = useState<SightInfo | 'none' | null>(null)
   useEffect(() => {
     const abort = new AbortController()
     loadSight(id, abort.signal).then(setInfo).catch(() => { if (!abort.signal.aborted) setInfo('none') })
     return () => abort.abort()
   }, [id])
-  if (info === 'none') return <p className="details note">No details for this place yet.</p>
   return (
     <div className="details">
-      {(!info || info.photo) && (
+      {info !== 'none' && (!info || info.photo) && (
         <div className="photo">
           {/* Wikimedia already serves these resized. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {info?.photo && <img src={info.photo.src} srcSet={info.photo.sizes} sizes="25rem" alt={name} onLoad={(event) => event.currentTarget.classList.add('loaded')} />}
         </div>
       )}
-      {info && <p>{info.text}</p>}
-      {info && <a className="out" href={info.url} target="_blank" rel="noreferrer">Photo and text from Wikipedia</a>}
+      {info && info !== 'none' && <p>{info.text}</p>}
+      {facts && (
+        <dl className="visit">
+          {facts.price && <div><dt>Entry</dt><dd>{facts.price}</dd></div>}
+          {facts.hours && <div><dt>Open</dt><dd>{facts.hours}</dd></div>}
+          {facts.text && <div><dt>Tip</dt><dd>{facts.text}</dd></div>}
+        </dl>
+      )}
+      {info === 'none' && !facts && <p className="note">No details for this place yet.</p>}
+      <button className="out switched" onClick={onMap}>Show on Google Maps</button>
+      {info && info !== 'none' && <a className="out" href={info.url} target="_blank" rel="noreferrer">Photo and text from Wikipedia</a>}
     </div>
   )
 }
