@@ -41,3 +41,7 @@ The files in `src/data` and `public/earth` are ready to use. To rebuild them, pu
 - Exchange rates: European Central Bank, through [Frankfurter](https://frankfurter.dev)
 - Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0)
 - Earth images: NASA-based textures shipped with [three-globe](https://github.com/vasturiano/three-globe)
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). Data and images keep the licences listed above.
