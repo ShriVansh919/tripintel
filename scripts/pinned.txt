@@ -1,0 +1,68 @@
+# Places picked by hand: small towns the open lists miss, or that need a better spot or name. Name, latitude, longitude.
+Albania: Ksamil 39.7695 20.0035; Theth 42.3958 19.7744
+Argentina: El Chalten -49.3315 -72.8863; Puerto Iguazu -25.6108 -54.5803
+Armenia: Dilijan 40.7408 44.8631
+Australia: Airlie Beach -20.2681 148.7153; Noosa -26.398 153.093
+Austria: Hallstatt 47.5558 13.6467
+Azerbaijan: Sheki 41.1919 47.1706; Gabala 40.9814 47.8458
+Belgium: Ghent 51.0536 3.7253
+Brazil: Buzios -22.7469 -41.8817; Jericoacoara -2.7956 -40.5142; Paraty -23.2194 -44.7147; Fernando de Noronha -3.8544 -32.4233
+Bulgaria: Bansko 41.8385 23.4888
+Cambodia: Sihanoukville 10.6333 103.5
+Canada: Whistler 50.1208 -122.9544; Niagara Falls 43.08 -79.071; Quebec City 46.8161 -71.2242
+Chile: San Pedro de Atacama -22.9108 -68.2001
+China: Suzhou 31.299 120.5853; Zhangjiajie 29.1255 110.4844; Yangshuo 24.7785 110.4966; Huangshan 29.7147 118.3376
+Colombia: Salento 4.6372 -75.5706
+Costa Rica: La Fortuna 10.4714 -84.6447; Monteverde 10.3051 -84.8096; Tamarindo 10.2923 -85.7982; Quepos 9.4306 -84.1619
+Croatia: Hvar 43.1729 16.4411; Rovinj 45.0833 13.6333
+Cuba: Trinidad 21.8022 -79.9842; Varadero 23.1394 -81.2861
+Cyprus: Ayia Napa 34.9887 34.0009
+Czechia: Cesky Krumlov 48.8127 14.3175; Karlovy Vary 50.2306 12.8725
+Egypt: Sharm el-Sheikh 27.8519 34.305; Dahab 28.4931 34.5047; Siwa Oasis 29.2053 25.5194
+Fiji: Nadi -17.8 177.4167
+France: Chamonix 45.9222 6.8689; Colmar 48.0811 7.355; Cannes 43.5525 7.0214; Avignon 43.9486 4.8083; Arles 43.6769 4.6286; Mont Saint-Michel 48.6358 -1.5103
+French Polynesia: Vaitape -16.5064 -151.749
+Georgia: Stepantsminda 42.6583 44.6417; Mestia 43.0436 42.724; Sighnaghi 41.6186 45.9217
+Germany: Fussen 47.5696 10.7004; Rothenburg ob der Tauber 49.3772 10.1789; Garmisch-Partenkirchen 47.5 11.0833; Baden-Baden 48.7619 8.2408; Bamberg 49.8917 10.8917
+Greece: Santorini 36.3932 25.4615; Rhodes 36.4349 28.2176; Mykonos 37.446 25.3286; Chania 35.5167 24.0167; Heraklion 35.3403 25.1344; Corfu 39.6 19.87; Kalabaka 39.7044 21.6269; Delphi 38.4822 22.5017; Nafplio 37.5658 22.8
+Iceland: Vik 63.4186 -19.006; Husavik 66.0439 -17.3417
+India: Goa 15.4909 73.8278; Manali 32.2432 77.1892; Rishikesh 30.0869 78.2676; Ooty 11.4102 76.695; Darjeeling 27.036 88.2627; Etawah 26.776 79.023; Munnar 10.0889 77.0595; Alleppey 9.4981 76.3388; Hampi 15.335 76.46; Mount Abu 24.5926 72.7156; Chikmagalur 13.3161 75.772; Kanyakumari 8.0883 77.5385; Katra 32.9917 74.9318; Kaziranga 26.5775 93.1711; Havelock Island 11.9761 92.9876; Kevadia 21.838 73.7191; Noida 28.5355 77.391; Hubli 15.3647 75.124; Belgaum 15.8497 74.4977; Kasol 32.0097 77.3139; McLeod Ganj 32.2386 76.3236; Dharamshala 32.2153 76.3186; Dalhousie 32.53 75.98; Nainital 29.3919 79.4542; Mussoorie 30.4561 78.0781; Auli 30.5287 79.5703; Ramnagar 29.3949 79.1266; Vrindavan 27.5728 77.6933; Khajuraho 24.8528 79.9255; Orchha 25.35 78.64; Pushkar 26.4903 74.5542; Sawai Madhopur 26.0211 76.3536; Jaisalmer 26.9167 70.9167; Chittorgarh 24.8894 74.6239; Lonavala 18.7481 73.4072; Mahabaleshwar 17.925 73.6575; Shirdi 19.77 74.48; Gokarna 14.55 74.3167; Madikeri 12.4167 75.7333; Mysore 12.3086 76.6531; Kalpetta 11.6103 76.0828; Thekkady 9.533 77.2; Kovalam 8.3988 76.982; Varkala 8.7331 76.7169; Kumarakom 9.595 76.4303; Kodaikanal 10.2333 77.4833; Mamallapuram 12.6197 80.1944; Rameswaram 9.28 79.3; Pelling 27.3 88.2333; Cherrapunji 25.2792 91.7242; Tawang 27.5883 91.8653; Konark 19.8878 86.0948; Kargil 34.5594 76.1256; Gulmarg 34.0478 74.3847; Pahalgam 34.0322 75.3222; Sonamarg 34.3028 75.2958; Haridwar 29.9667 78.1667; Kullu 31.9583 77.1082; Kaza 32.2276 78.071; Bir 32.0437 76.7234; Kedarnath 30.7333 79.0667; Badrinath 30.7424 79.496; Alibag 18.6411 72.8792; Dwarka 22.2403 68.9686; Somnath 20.9 70.37; Ayodhya 26.7992 82.2044; Prayagraj 25.45 81.85; Bodh Gaya 24.695 84.9925; Thrissur 10.52 76.21; Mangalore 12.8717 74.8425; Udupi 13.3322 74.7461; Badami 15.9149 75.6768; Belur 13.1642 75.8647; Palolem 15.01 74.0232; Vagator 15.5977 73.7447; Tosh 32.0133 77.4539; Jibhi 31.5889 77.3486; Chopta 30.4833 79.2; Nubra Valley 34.5436 77.5597; Pangong Tso 33.914 78.447; Sanchi 23.4794 77.7398; Omkareshwar 22.2456 76.151; Tarkarli 16.033 73.465; Hospet 15.2689 76.3909; Murudeshwar 14.0943 74.4899; Fort Kochi 9.9658 76.2421; Dawki 25.1833 92.0167; Majuli 26.95 94.1667; Neil Island 11.8329 93.05
+Indonesia: Bali -8.65 115.2167; Ubud -8.5069 115.2625; Seminyak -8.6906 115.1658; Canggu -8.6411 115.1428; Nusa Penida -8.7333 115.5333; Gili Trawangan -8.3509 116.0364; Labuan Bajo -8.4964 119.8878; Uluwatu -8.815 115.0885; Sanur -8.688 115.262; Mount Bromo -7.9247 112.9656
+Ireland: Dingle 52.143 -10.2768
+Israel: Eilat 29.55 34.95
+Italy: Amalfi 40.634 14.6027; Positano 40.6278 14.4819; Sorrento 40.6278 14.3736; San Gimignano 43.4677 11.0432; Capri 40.55 14.2333; Taormina 37.8518 15.2857; Cortina d'Ampezzo 46.5383 12.1374; Matera 40.6667 16.6; Ravello 40.65 14.6167; Bellagio 45.9875 9.2619; Monterosso al Mare 44.1463 9.6555; Riomaggiore 44.0993 9.7375; Lucca 43.85 10.5167; Assisi 43.0708 12.615
+Japan: Hakone 35.2324 139.1069; Nikko 36.7198 139.6982; Takayama 36.146 137.2522; Nara 34.685 135.8048; Kamakura 35.3192 139.5472; Fujikawaguchiko 35.4973 138.7549; Himeji 34.8152 134.6854; Miyajima 34.2959 132.3199; Koyasan 34.213 135.584
+Jordan: Petra 30.3285 35.4444; Wadi Rum 29.5765 35.4199; Aqaba 29.5322 35.0061; Wadi Musa 30.32 35.4784
+Kenya: Diani Beach -4.3222 39.575; Narok -1.0833 35.8667
+Laos: Luang Prabang 19.89 102.1347; Vang Vieng 18.9267 102.4494
+Malaysia: Langkawi 6.35 99.8; Tanah Rata 4.4667 101.383
+Maldives: Maafushi 1.792 73.3342
+Mauritius: Grand Baie -20.0131 57.5844; Flic en Flac -20.2798 57.3665
+Mexico: Tulum 20.2 -87.5833; Playa del Carmen 20.6281 -87.0755; San Miguel de Allende 20.9153 -100.7439
+Montenegro: Kotor 42.4254 18.7712; Budva 42.2847 18.8453
+Morocco: Marrakech 31.6295 -7.9811; Chefchaouen 35.1688 -5.2683; Merzouga 31.0992 -4.0117; Essaouira 31.513 -9.7687; Ouarzazate 30.9167 -6.9167
+Myanmar: Bagan 21.1725 94.86; Nyaungshwe 20.661 96.934
+Nepal: Lukla 27.6878 86.7314; Bharatpur 27.6833 84.4333; Lumbini 27.469 83.276; Patan 27.6766 85.3142; Muktinath 28.8167 83.8717
+Netherlands: Giethoorn 52.7397 6.0775; Delft 52.0117 4.3592
+New Zealand: Wanaka -44.7081 169.1239; Milford Sound -44.6167 167.8667; Franz Josef Glacier -43.475 170.2; Lake Tekapo -43.9 170.525
+North Macedonia: Ohrid 41.1169 20.8019
+Norway: Flam 60.8628 7.1137; Geiranger 62.0997 7.205; Longyearbyen 78.2167 15.6333
+Peru: Aguas Calientes -13.1548 -72.5253; Ollantaytambo -13.2581 -72.2633; Paracas -14.1 -76.2; Huacachina -14.0875 -75.7633
+Philippines: El Nido 11.1956 119.4075; Coron 11.9989 120.2053; Boracay 11.975 121.9225
+Poland: Zakopane 49.2994 19.9519
+Portugal: Sintra 38.7974 -9.3904; Lagos 37.1028 -8.6728
+Romania: Sinaia 45.35 25.5514
+Seychelles: La Digue -4.3667 55.8333
+Slovenia: Bled 46.3683 14.1147; Piran 45.5271 13.5685
+South Africa: Stellenbosch -33.9367 18.8614; Franschhoek -33.9167 19.1333
+Spain: Ronda 36.7372 -5.1647; Ibiza 38.98 1.43
+Sri Lanka: Ella 6.8753 81.0383; Sigiriya 7.9569 80.7597; Mirissa 5.9456 80.4598; Nuwara Eliya 6.9667 80.7667; Bentota 6.42 80.0; Arugam Bay 6.8404 81.8368
+Switzerland: Interlaken 46.6863 7.8632; Zermatt 46.0207 7.7491; Wengen 46.6053 7.9217; Lauterbrunnen 46.5997 7.9086; Grindelwald 46.6256 8.0333; Lucerne 47.0523 8.3059; Montreux 46.435 6.9125; St. Moritz 46.4972 9.8378
+Tanzania: Zanzibar -6.1667 39.2; Arusha -3.3667 36.6833; Moshi -3.3349 37.3404
+Thailand: Ao Nang 8.0444 98.8086; Ko Samui 9.5 100.0; Pai 19.3586 98.44; Pattaya 12.9496 100.893; Ko Phi Phi 7.7333 98.7667; Ko Tao 10.09 99.838
+Turkey: Goreme 38.6431 34.8289; Oludeniz 36.5498 29.1156; Fethiye 36.6217 29.1164; Pamukkale 37.9236 29.1223; Selcuk 37.947 27.3735; Bodrum 37.0344 27.4307
+United Arab Emirates: Hatta 24.8007 56.1273; Ras Al Khaimah 25.7895 55.9432; Fujairah 25.1288 56.3265
+United Kingdom: Portree 57.4131 -6.1936; Windermere 54.3583 -2.9361; Stratford-upon-Avon 52.1928 -1.7064; St Ives 50.21 -5.48; Windsor 51.4833 -0.6
+United States: Sedona 34.86 -111.7892; Aspen 39.1922 -106.8244; Page 36.9147 -111.4558; Springdale 37.1889 -112.9986; Lahaina 20.8861 -156.6747; Napa 38.3 -122.3; Gatlinburg 35.7219 -83.4994; Yosemite Valley 37.7217 -119.646
+Uzbekistan: Khiva 41.3814 60.3611
+Vietnam: Hoi An 15.8801 108.338; Ha Long 20.9517 107.0748; Phu Quoc 10.2172 103.9593; Sapa 22.3357 103.8417; Mui Ne 10.982 108.2512; Phong Nha 17.61 106.31

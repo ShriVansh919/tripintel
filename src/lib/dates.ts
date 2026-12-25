@@ -1,0 +1,22 @@
+// Dates are plain "2027-03-12" strings, handled in UTC so they never shift by a day.
+const DAY = 86_400_000
+const parse = (date: string) => new Date(`${date}T00:00:00Z`)
+
+export const addDays = (date: string, days: number) => new Date(parse(date).getTime() + days * DAY).toISOString().slice(0, 10)
+export const daysBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / DAY)
+
+const format = (options: Intl.DateTimeFormatOptions) => {
+  const formatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
+  return (date: string) => formatter.format(parse(date)).replace(',', '')
+}
+export const shortDate = format({ day: 'numeric', month: 'short' })
+export const dayDate = format({ weekday: 'short', day: 'numeric', month: 'short' })
+export const weekday = format({ weekday: 'short' })
+
+export function duration(minutes: number) {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (!hours) return `${rest} min`
+  if (hours >= 10 || !rest) return `${Math.round(minutes / 60)} h`
+  return `${hours} h ${rest} min`
+}
