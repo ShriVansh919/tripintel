@@ -7,8 +7,6 @@ const MAX_PER_DAY = 4
 /** Time a sight takes, including getting there. Places far outside the city take longer to reach. */
 const timeFor = (sight: Sight, city: City) => sight.minutes + 25 + Math.max(0, km(sight, city) - 6) * 3
 
-/** How much time is left on the first day after the journey. */
-export const arrivalTime = (rideMinutes: number) => (rideMinutes > 480 ? 170 : rideMinutes > 240 ? 230 : 320)
 
 /** Picks well-known sights that match the traveller's interests, without repeating the same kind too often. */
 function choose(city: City, likes: Topic[], skip: Set<string>, minutes: number, limit: number) {
@@ -65,8 +63,9 @@ function shortenWalks(days: Sight[][], room: number[], city: City) {
 }
 
 /** Fills days with sights, keeping each day in one part of the city. Returns sight ids for each day. */
-export function planDays(city: City, nights: number, likes: Topic[], firstDay = FULL_DAY, skip: Iterable<string> = []): string[][] {
-  const room = Array.from({ length: nights }, (_, i) => (i ? FULL_DAY : firstDay))
+export function planDays(city: City, nights: number, likes: Topic[], firstDay: number | number[] = FULL_DAY, skip: Iterable<string> = []): string[][] {
+  // One number is the time left on the first day; a list has one for each day.
+  const room = Array.from({ length: nights }, (_, i) => (typeof firstDay === 'number' ? (i ? FULL_DAY : firstDay) : (firstDay[i] ?? FULL_DAY)))
   const left = choose(city, likes, new Set(skip), room.reduce((a, b) => a + b, 0), nights * MAX_PER_DAY)
   const days: Sight[][] = room.map(() => [])
   const used = room.map(() => 0)
@@ -92,12 +91,15 @@ export function planDays(city: City, nights: number, likes: Topic[], firstDay = 
   return days.map((day) => walkingOrder(day).map((s) => s.id))
 }
 
+const INDOORS = new Set(['Art museum', 'Museum', 'Planetarium', 'Aquarium', 'Shopping', 'Bazaar', 'Arts centre', 'Opera house', 'Theatre', 'Show', 'Cathedral', 'Basilica', 'Historic house'])
+export const isIndoors = (sight: Sight) => INDOORS.has(sight.kind)
+
 /** Sights to offer for a day: well known, and close to what is already planned. */
-export function suggest(city: City, used: Iterable<string>, day: Sight[], count = 6): Sight[] {
+export function suggest(city: City, used: Iterable<string>, day: Sight[], count = 6, fits: (sight: Sight) => boolean = () => true): Sight[] {
   const taken = new Set(used)
   const near = (s: Sight) => (day.length ? Math.min(...day.map((d) => km(d, s))) : km(s, city))
   return city.sights
-    .filter((s) => !taken.has(s.id))
+    .filter((s) => !taken.has(s.id) && fits(s))
     .map((s) => ({ s, score: s.fame / (1 + near(s) / 5) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, count)

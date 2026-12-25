@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { loadCities, planTrip, type PlannedTrip } from '@/lib/api'
+import { loadCities, planTrip, type PlaceTrip, type PlannedTrip } from '@/lib/api'
 import { addStop } from '@/lib/edits'
 import { decodeTrip, encodeTrip } from '@/lib/link'
 import type { Book } from '@/lib/plan'
@@ -140,6 +140,7 @@ export function useTrip() {
     trip: opened?.trip ?? null, book: opened?.book ?? null, id: opened?.id ?? null, stop, busy, error, notice,
     setError, setNotice, change,
     plan: (prompt: string) => load('planning', () => fromPlanner({ prompt }, true), true),
+    planPlace: (request: PlaceTrip) => load('planning', () => fromPlanner(request, true), true),
     openSample: (sample: SampleId) => load('opening', () => fromPlanner({ sample }, false), true),
     openSaved: (id: string, code: string) => load('opening', () => fromCode(code, id, true), true),
     close() {

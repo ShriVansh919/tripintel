@@ -9,6 +9,9 @@ const FLIGHT_HASSLE = 20
 /** Part of a fare follows local prices; the rest (fuel, planes) costs the same everywhere. */
 const local = (level: number, share: number) => 1 - share + share * level
 
+/** What a train that our estimates don't know about would cost. */
+export const trainFare = (from: City, to: City, people: number) => Math.max(2, km(from, to) * 1.25 * 0.15 * ((from.level + to.level) / 2)) * people
+
 /** Ways to get between two cities for the whole group, best first. */
 export function rideOptions(from: City, to: City, people: number): RideOption[] {
   const distance = km(from, to)

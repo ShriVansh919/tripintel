@@ -1,6 +1,7 @@
 :root {
   color-scheme: dark;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --warn: #ffb4a2;
   --side: clamp(1.25rem, 4vw, 4rem);
 }
 
@@ -183,6 +184,48 @@ button.brand::after { content: ''; position: absolute; inset: -0.875rem; }
 .bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 5.5rem; padding: 0.5rem 0 max(1.5rem, env(safe-area-inset-bottom)); }
 .bar strong { display: block; font: 500 1.875rem/1.1 var(--font-display); letter-spacing: -0.02em; }
 
+/* Where can I go? */
+.wish { display: grid; gap: 0.625rem; margin-top: 1rem; }
+.wish .search { margin: 0; }
+.from { display: flex; align-items: center; gap: 0.625rem; min-height: 2.875rem; padding: 0 0.875rem; border-radius: 0.8125rem; background: color-mix(in srgb, var(--line) 7%, transparent); color: var(--muted); }
+.from button { flex: 1; min-height: 2.75rem; color: var(--text); text-align: left; transition: color 0.2s; }
+.amount.wide input { flex: 1; width: auto; min-width: 0; }
+.wish .facts { margin-top: 0; }
+.wish .primary { margin-top: 0.25rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.chips label { position: relative; display: grid; place-items: center; min-height: 2.25rem; padding: 0 0.875rem; border-radius: 2rem; background: color-mix(in srgb, var(--line) 7%, transparent); font-size: 0.875rem; color: var(--muted); cursor: pointer; transition: background 0.25s, color 0.25s; }
+.chips input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.chips label:has(:checked) { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.chips label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.finds { transition: opacity 0.25s; }
+.finds[data-busy='true'] { opacity: 0.45; }
+.finds button { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 1rem; width: 100%; padding: 0.625rem 0; text-align: left; }
+.finds small { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+.strong { color: var(--accent); font-weight: 600; }
+.find { margin-bottom: 0.125rem; }
+
+/* Real trains */
+.trains-note { padding: 0.375rem 0; }
+.trains ul { margin: 0.125rem 0 0.25rem; }
+.trains li button { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.8125rem; text-align: left; transition: background 0.25s, box-shadow 0.25s; }
+.trains li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; grid-column: 1 / -1; }
+.trains li button[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.plan-b { padding: 0.375rem 0; }
+.link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.trains .out { display: flex; width: fit-content; }
+.out.faint { color: var(--muted); font-size: 0.8125rem; }
+
+/* What the web says about the trip */
+.check { margin-top: 2rem; }
+.check h2 { font: 500 1.375rem/1.3 var(--font-display); letter-spacing: -0.015em; }
+.check h3 { margin: 0.875rem 0 0.25rem; font-size: 0.9375rem; font-weight: 600; }
+.check li { padding: 0.4375rem 0; font-size: 0.9375rem; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+.check li a { color: var(--muted); font-size: 0.8125rem; text-underline-offset: 0.2em; }
+.check b { font-weight: 600; color: var(--accent); }
+.check b:is([data-kind='closed'], [data-kind='scam']) { color: var(--warn); }
+.pulse { animation: pulse 1.4s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: 0.45; } }
+
 /* A city: stays, days and sights beside the street map */
 .city-panel { animation: enter 0.55s var(--ease) 0.1s both; }
 @keyframes enter { from { opacity: 0; transform: translateX(1.25rem); } }
@@ -216,7 +259,16 @@ button.brand::after { content: ''; position: absolute; inset: -0.875rem; }
 .photo { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 0.875rem; background: color-mix(in srgb, var(--line) 8%, transparent); }
 .photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; opacity: 0; scale: 1.04; transition: opacity 0.6s ease, scale 1s var(--ease); }
 .photo img.loaded { opacity: 1; scale: 1; }
+.more { display: flex; gap: 1.5rem; }
 .add { margin-left: 0.3125rem; gap: 1.125rem; }
+.warning { color: var(--warn); }
+.lunch { position: relative; padding-left: 2.5rem; }
+.lunch::before { content: ''; position: absolute; left: 0.75rem; top: 0; bottom: 0; width: 0.125rem; background: repeating-linear-gradient(color-mix(in srgb, var(--accent) 50%, transparent) 0 0.1875rem, transparent 0.1875rem 0.5rem); }
+.lunch:last-child::before { display: none; }
+.lunch > button { display: flex; gap: 0.625rem; width: 100%; min-height: 2.75rem; align-items: center; text-align: left; font-size: 0.9375rem; color: var(--muted); transition: color 0.2s; }
+.lunch > button > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eat { padding-bottom: 0.625rem; }
+.eat li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.25rem 0.875rem 0.25rem 0; font-size: 0.9375rem; }
 .ideas button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.5rem 0 0.5rem 2.5rem; text-align: left; }
 .ideas svg { color: var(--accent); }
 .sights + .note { margin-top: 0.5rem; }
@@ -228,17 +280,19 @@ button.brand::after { content: ''; position: absolute; inset: -0.875rem; }
 
 @media (hover: hover) {
   .primary:hover { background: var(--accent-hover); }
-  .quiet:hover:enabled, .icon:hover, .ride:hover, .options label:hover, .end > button:hover { color: var(--text); }
-  .place:hover .name, .row:hover, .dates:hover, .saved li > button:first-child:hover, .ideas button:hover { color: var(--accent); }
+  .quiet:hover:enabled, .icon:hover, .ride:hover, .options label:hover, .lunch > button:hover, .end > button:hover { color: var(--text); }
+  .place:hover .name, .row:hover, .dates:hover, .saved li > button:first-child:hover, .ideas button:hover, .finds button:hover .name, .from button:hover { color: var(--accent); }
   .stepper button:hover:enabled { color: var(--text); background: color-mix(in srgb, var(--line) 14%, transparent); }
   .stays label:not(:has(:checked)):hover, .days label:not(:has(:checked)):hover { background: color-mix(in srgb, var(--line) 13%, transparent); }
-  .out:hover { text-decoration-color: currentColor; }
+  .trains li button:not([aria-pressed='true']):hover, .chips label:not(:has(:checked)):hover { background: color-mix(in srgb, var(--line) 11%, transparent); }
+  :is(.out, .link):hover { text-decoration-color: currentColor; }
 }
 
 @media (pointer: coarse) {
   .stepper { height: 2.75rem; }
   .stepper button { width: 2.75rem; }
   .stop .stepper { margin-top: 0.125rem; }
+  .chips label { min-height: 2.75rem; }
 }
 
 @media (max-width: 799px) {

@@ -10,13 +10,14 @@ type Props = {
   field: RefObject<HTMLInputElement | null>
   busy: 'planning' | 'opening' | null
   error: string
+  onFind: () => void
   onPlan: (prompt: string) => void
   onSample: (id: SampleId) => void
   onSaved: (id: string, code: string) => void
   onError: (message: string) => void
 }
 
-export function Ask({ field, busy, error, onPlan, onSample, onSaved, onError }: Props) {
+export function Ask({ field, busy, error, onFind, onPlan, onSample, onSaved, onError }: Props) {
   const saved = useSyncExternalStore(watchTrips, readTrips, noTrips)
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -35,6 +36,7 @@ export function Ask({ field, busy, error, onPlan, onSample, onSaved, onError }: 
         <button className="primary" aria-disabled={busy !== null}>{busy === 'planning' ? 'Planning' : 'Plan trip'}</button>
       </form>
       <p className="status" role="status">{busy === 'planning' ? 'Finding your route' : busy === 'opening' ? 'Opening your trip' : error}</p>
+      <button className="quiet strong find" disabled={busy !== null} onClick={onFind}>Not sure? See where you can go</button>
       {saved.length > 0 && (
         <ul className="saved" aria-label="Your trips">
           {saved.slice(0, 3).map(({ id, code, trip }) => (

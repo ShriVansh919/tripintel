@@ -5,6 +5,9 @@ const parse = (date: string) => new Date(`${date}T00:00:00Z`)
 export const addDays = (date: string, days: number) => new Date(parse(date).getTime() + days * DAY).toISOString().slice(0, 10)
 export const daysBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / DAY)
 
+/** 0 for Monday to 6 for Sunday. */
+export const weekdayOf = (date: string) => (parse(date).getUTCDay() + 6) % 7
+
 const format = (options: Intl.DateTimeFormatOptions) => {
   const formatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
   return (date: string) => formatter.format(parse(date)).replace(',', '')

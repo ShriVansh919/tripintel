@@ -116,6 +116,62 @@ function find({ city, country }: PlaceRef): Entry | null {
   return typo.sort((a, b) => b.row[4] - a.row[4])[0] ?? (entries.some((entry) => entry.country === wanted) ? null : same[0]) ?? null
 }
 
+type Pull = { entry: Entry; score: number; byTopic: Partial<Record<Topic, number>>; best: string[] }
+let pulls: Pull[] | undefined
+
+/** Mountains and ruins that the map lists as places, but where you can't really stay or easily get to. */
+const NO_BASE = new Set(['Gokyo', 'Kanchenjunga', 'Nanda Devi National Park', 'Tukuche', 'Qumran', 'Namangan', 'Mont Blanc', 'Mount Everest', 'Dingboche', 'Khangchendzonga National Park', 'Langtang National Park', 'Dudhsagar Falls'])
+/** Where most governments tell people not to go. */
+const UNSAFE = new Set(['Afghanistan', 'Syria', 'Yemen', 'Somalia', 'Sudan', 'South Sudan', 'Libya', 'North Korea', 'Ukraine', 'Palestine', 'Haiti', 'Mali', 'Central African Republic'])
+/** Neighbours whose people rarely get a visa for each other. */
+const SHUT = [['India', 'Pakistan'], ['Armenia', 'Azerbaijan']]
+const VAGUE = /metropolitan city|district|province|national park|reserve|region/i
+
+/** Places worth travelling to, by how famous the sights around them are. Worked out once, then kept. */
+function attractions(): Pull[] {
+  if (pulls) return pulls
+  const { grid, kinds, entries } = atlas()
+  const all: Pull[] = []
+  for (const entry of entries) {
+    const [, , lat, lng] = entry.row
+    const near: SightRow[] = []
+    const cells = new Set([-0.23, 0.23].flatMap((a) => [-0.4, 0, 0.4].map((b) => cellOf(lat + a, lng + b))))
+    for (const cell of cells) for (const row of grid.get(cell) ?? []) {
+      if (Math.abs(row[3] - lat) < 0.23 && km({ lat, lng }, { lat: row[3], lng: row[4] }) <= 25) near.push(row)
+    }
+    if (near.length < 3 || NO_BASE.has(entry.row[0]) || UNSAFE.has(entry.row[1])) continue
+    near.sort((a, b) => b[5] - a[5])
+    const byTopic: Pull['byTopic'] = {}
+    const counts: Partial<Record<Topic, number>> = {}
+    for (const row of near) {
+      const topic = kinds[row[2]][1]
+      const count = (counts[topic] = (counts[topic] ?? 0) + 1)
+      if (count <= 4) byTopic[topic] = (byTopic[topic] ?? 0) + row[5] * 0.75 ** (count - 1)
+    }
+    all.push({ entry, byTopic, score: near.slice(0, 8).reduce((sum, row, i) => sum + row[5] * 0.82 ** i, 0), best: near.slice(0, 3).map((row) => row[1]) })
+  }
+  return (pulls = all.sort((a, b) => b.score - a.score))
+}
+
+/** The best places within a distance, without two that are next to each other. */
+export function placesWithin(from: City, distance: number, topic: Topic | null, limit: number): { city: City; best: string[]; score: number }[] {
+  const chosen: Pull[] = []
+  const apart = (a: Pull, b: Pull) => km({ lat: a.entry.row[2], lng: a.entry.row[3] }, { lat: b.entry.row[2], lng: b.entry.row[3] })
+  const strength = (p: Pull) => (topic ? (p.byTopic[topic] ?? 0) : p.score)
+  const near = attractions().map((p) => ({ p, away: km(from, { lat: p.entry.row[2], lng: p.entry.row[3] }) })).filter(({ p, away }) => away >= 40 && away <= distance && strength(p) > 0 && !SHUT.some((pair) => pair.includes(from.country) && pair.includes(p.entry.row[1]) && from.country !== p.entry.row[1]))
+  // Somewhere closer is worth more, because less of the trip goes on getting there.
+  const ranked = near.map(({ p, away }) => ({ p, value: strength(p) / (1 + away / (distance * 1.6)) + Math.log10(p.entry.row[4] + 10) * 3 })).sort((a, b) => b.value - a.value)
+  for (const { p } of ranked) {
+    if (chosen.length >= limit) break
+    if (chosen.some((c) => apart(c, p) < 45)) continue
+    // The same sights are close to many towns. Name the one people know and stay in.
+    const known = (other: Pull) => Math.log10(other.entry.row[4] + 10) - (VAGUE.test(other.entry.row[0]) ? 2 : 0) - apart(other, p) / 45
+    const base = near.map((n) => n.p).filter((other) => apart(other, p) <= 30 && strength(other) >= strength(p) * 0.6).sort((a, b) => known(b) - known(a))[0] ?? p
+    if (!chosen.some((c) => apart(c, base) < 40)) chosen.push(base)
+  }
+  return chosen.map((p) => ({ city: { ...describe(p.entry), sights: [] }, best: p.best, score: strength(p) }))
+}
+
 export function findCity(ref: PlaceRef): City | null {
   const entry = find(ref)
   return entry && describe(entry)

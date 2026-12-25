@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { addDays, dayDate, daysBetween, duration, shortDate } from '../src/lib/dates.ts'
-import { arrivalTime, planDays, suggest } from '../src/lib/days.ts'
+import { planDays, suggest } from '../src/lib/days.ts'
+import { dayStarts, roomFrom } from '../src/lib/schedule.ts'
 import { addSight, addStop, moveStop, removeSight, removeStop, setNights, setOrigin, setRide, setStay } from '../src/lib/edits.ts'
 import { km, walkingOrder } from '../src/lib/geo.ts'
 import { decodeTrip, encodeTrip } from '../src/lib/link.ts'
@@ -102,7 +103,7 @@ test('fills every day without repeating a sight', () => {
 })
 
 test('gives less to do after a long journey', () => {
-  const [first] = planDays(tokyo, 1, [], arrivalTime(600))
+  const [first] = planDays(tokyo, 1, [], dayStarts(12 * 60, 1).map(roomFrom))
   const [full] = planDays(tokyo, 1, [])
   assert.ok(first.length < full.length)
 })

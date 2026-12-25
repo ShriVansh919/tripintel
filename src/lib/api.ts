@@ -1,7 +1,8 @@
 import type { SampleId } from './samples.ts'
 import type { Rates } from './money.ts'
-import type { PlaceRef, Trip } from './trip.ts'
-import type { City } from './types.ts'
+import type { Week } from './schedule.ts'
+import type { PlaceRef, Train, Trip } from './trip.ts'
+import type { City, Point, Ride, Stay, Topic } from './types.ts'
 
 export type PlannedTrip = { trip: Trip; cities: City[]; missing: string[] }
 export type Weather = { forecast: boolean; high: number; low: number; wetDays: number; days: number }
@@ -20,7 +21,24 @@ async function call<T>(url: string, options?: { send?: unknown; signal?: AbortSi
   return body
 }
 
-export const planTrip = (request: { prompt: string } | { sample: SampleId }) => call<PlannedTrip>('/api/trip', { send: request })
+export type Place = PlaceRef & Point & { usd: number; ride: Ride | null; minutes: number; stay: Stay; best: string[] }
+export type Reach = { from: PlaceRef & Point; places: Place[] }
+export type Trains = { date: string; trains: Train[] }
+export type Food = { name: string; cuisine: string; veg: boolean; metres: number }
+export type Finding = { kind: 'closed' | 'event' | 'crowd' | 'price' | 'scam' | 'tip'; text: string; source: { site: string; url: string } }
+export type PlaceTrip = { to: PlaceRef; from: PlaceRef; nights: number; people: number; budget: { amount: number; currency: string }; topic?: Topic }
+
+const spot = ({ lat, lng }: Point) => ({ lat: lat.toFixed(4), lng: lng.toFixed(4) })
+export const findPlaces = ({ from, nights, people, usd, topic }: { from: PlaceRef; nights: number; people: number; usd: number; topic: Topic | null }, signal: AbortSignal) =>
+  call<Reach>(`/api/reach?${new URLSearchParams({ city: from.city, country: from.country, nights: String(nights), people: String(people), usd: usd.toFixed(0), ...(topic && { topic }) })}`, { signal })
+export const loadTrains = (from: Point, to: Point, date: string | null, signal: AbortSignal) =>
+  call<Trains>(`/api/trains?${new URLSearchParams({ a: from.lat.toFixed(3), b: from.lng.toFixed(3), c: to.lat.toFixed(3), d: to.lng.toFixed(3), ...(date && { date }) })}`, { signal })
+export const loadHours = async (city: Point, signal: AbortSignal) => (await call<{ hours: Record<string, Week> }>(`/api/hours?${new URLSearchParams({ lat: city.lat.toFixed(2), lng: city.lng.toFixed(2) })}`, { signal })).hours
+export const loadFood = async (at: Point, signal: AbortSignal) => (await call<{ places: Food[] }>(`/api/food?${new URLSearchParams(spot(at))}`, { signal })).places
+export const loadCheck = async (city: City, start: string, nights: number, people: number, likes: Topic[], home?: string) =>
+  (await call<{ findings: Finding[] }>(`/api/check?${new URLSearchParams({ city: city.name, country: city.country, start, nights: String(nights), people: String(people), likes: likes.join(','), ...(home && { home }) })}`)).findings
+
+export const planTrip = (request: { prompt: string } | { sample: SampleId } | PlaceTrip) => call<PlannedTrip>('/api/trip', { send: request })
 export const loadCities = async (places: PlaceRef[]) => (await call<{ cities: (City | null)[] }>('/api/cities', { send: { places } })).cities
 export const searchPlaces = async (query: string, signal: AbortSignal) => (await call<{ places: PlaceRef[] }>(`/api/search?${new URLSearchParams({ q: query })}`, { signal })).places
 export const loadRates = async () => (await call<{ rates: Rates }>('/api/rates')).rates

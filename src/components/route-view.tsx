@@ -3,14 +3,17 @@
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useId, useState, type CSSProperties, type RefObject } from 'react'
 import { Money, Reveal, RIDE_NAMES, RideIcon, Stepper, type Currency } from '@/components/bits'
+import { LiveCheck } from '@/components/live-check'
 import { PlaceSearch } from '@/components/place-search'
+import { later, TrainList, titleOf } from '@/components/trains'
 import { duration, shortDate } from '@/lib/dates'
-import { removeStop, setNights, setRide } from '@/lib/edits'
+import { removeStop, setNights, setRide, setTrain } from '@/lib/edits'
 import { rideLink } from '@/lib/links'
 import { formatMoney, readAmount } from '@/lib/money'
 import { buildPlan, fitBudget, type Book, type Costs, type Leg, type Plan, type PlannedStop } from '@/lib/plan'
 import { legPace, ROUTE_DELAY_MS } from '@/lib/route'
-import { MAX_NIGHTS, MAX_PEOPLE, MAX_STOPS, type PlaceRef, type Trip } from '@/lib/trip'
+import { clock } from '@/lib/schedule'
+import { MAX_NIGHTS, MAX_PEOPLE, MAX_STOPS, type PlaceRef, type Train, type Trip } from '@/lib/trip'
 import type { City } from '@/lib/types'
 
 type Props = {
@@ -21,6 +24,8 @@ type Props = {
   heading: RefObject<HTMLHeadingElement | null>
   /** True while a city is open on top of the route. */
   away: boolean
+  /** Whether the server can search the web. */
+  live: boolean
   onChange: (trip: Trip, message?: string) => void
   onOpen: (stop: number) => void
   onPoint: (stop: number | null) => void
@@ -31,7 +36,7 @@ type Props = {
 
 const refOf = (city: City): PlaceRef => ({ city: city.name, country: city.country })
 
-export function RouteView({ trip, book, plan, currency, heading, away, onChange, onOpen, onPoint, onAddCity, onOrigin, onShare }: Props) {
+export function RouteView({ trip, book, plan, currency, heading, away, live, onChange, onOpen, onPoint, onAddCity, onOrigin, onShare }: Props) {
   const [openLeg, setOpenLeg] = useState<number | null>(null)
   const [changingHome, setChangingHome] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -53,8 +58,9 @@ export function RouteView({ trip, book, plan, currency, heading, away, onChange,
     const stop = home ? index : index + 1
     return leg && (
       <Journey
-        key={`to-${stop}`} leg={leg} order={index} open={openLeg === index} date={plan.stops[stop]?.arrive ?? plan.end} people={trip.people} currency={currency}
+        key={`to-${stop}`} leg={leg} order={index} open={openLeg === index} people={trip.people} currency={currency}
         onToggle={() => setOpenLeg(openLeg === index ? null : index)} onPick={(ride) => onChange(setRide(trip, stop, ride))}
+        onTrain={(train) => onChange(setTrain(trip, stop, train, book), plan.stops[stop] ? `${plan.stops[stop].city.name} is planned around this train.` : undefined)}
       />
     )
   }
@@ -96,6 +102,7 @@ export function RouteView({ trip, book, plan, currency, heading, away, onChange,
         </ol>
 
         {plan.stops.length < MAX_STOPS && <PlaceSearch label="Add a city" onPick={onAddCity} />}
+        {live && <LiveCheck trip={trip} plan={plan} />}
         <CostList costs={plan.costs} currency={currency} />
         <Budget trip={trip} book={book} plan={plan} currency={currency} over={over} onChange={onChange} />
       </div>
@@ -150,10 +157,14 @@ function Stop({ stop: { city, days, arrive, leave, stop }, index, reached, onOpe
   )
 }
 
-type JourneyProps = { leg: Leg; order: number; open: boolean; date: string | null; people: number; currency: Currency; onToggle: () => void; onPick: (ride: Leg['ride']['ride']) => void }
+type JourneyProps = { leg: Leg; order: number; open: boolean; people: number; currency: Currency; onToggle: () => void; onPick: (ride: Leg['ride']['ride']) => void; onTrain: (train: Train) => void }
 
-function Journey({ leg: { from, to, options, ride }, order, open, date, people, currency, onToggle, onPick }: JourneyProps) {
+function Journey({ leg: { from, to, options, ride, date, train }, order, open, people, currency, onToggle, onPick, onTrain }: JourneyProps) {
   const panel = useId()
+  // Trains are only looked up once someone opens the journey.
+  const [seen, setSeen] = useState(open)
+  if (open && !seen) setSeen(true)
+  const byTrain = ride.ride === 'train'
   const cheapest = options.reduce((a, b) => (b.usd < a.usd ? b : a))
   const fastest = options.reduce((a, b) => (b.minutes < a.minutes ? b : a))
   const tag = (option: Leg['ride']) => (options.length < 2 ? '' : option === fastest ? 'Fastest' : option === cheapest ? 'Cheapest' : '')
@@ -162,7 +173,7 @@ function Journey({ leg: { from, to, options, ride }, order, open, date, people, 
       <button className="ride" aria-expanded={open} aria-controls={panel} onClick={onToggle}>
         <RideIcon ride={ride.ride} />
         <span>{RIDE_NAMES[ride.ride]}<span className="hidden"> from {from.name} to {to.name}</span></span>
-        <span className="time">{duration(ride.minutes)}</span>
+        <span className="time">{train ? `${clock(train.leave)} to ${clock(train.arrive)}${later(train.arrive)}` : duration(ride.minutes)}</span>
         <Money usd={ride.usd} currency={currency} />
         <ChevronDown size={16} strokeWidth={1.75} aria-hidden />
       </button>
@@ -179,6 +190,8 @@ function Journey({ leg: { from, to, options, ride }, order, open, date, people, 
             </label>
           ))}
         </fieldset>
+        {train && <p className="note trains-note">{titleOf(train)}, {duration(train.minutes)}. The fare is our estimate.</p>}
+        {seen && byTrain && <TrainList from={from} to={to} date={date} picked={train} onPick={onTrain} />}
         <a className="out" href={rideLink(ride, refOf(from), refOf(to), date, people)} target="_blank" rel="noreferrer">{ride.ride === 'flight' ? 'See live fares on Google Flights' : 'See the way on Google Maps'}</a>
       </Reveal>
     </li>

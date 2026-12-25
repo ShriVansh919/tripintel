@@ -1,7 +1,8 @@
 import { planDays } from './days.ts'
 import { km, walkingOrder } from './geo.ts'
-import type { Book } from './plan.ts'
-import { keyOf, MAX_NIGHTS, MAX_STOPS, type PlaceRef, type Stop, type Trip } from './trip.ts'
+import { arrivalOf, buildPlan, type Book } from './plan.ts'
+import { dayStarts, roomFrom } from './schedule.ts'
+import { keyOf, MAX_NIGHTS, MAX_STOPS, type PlaceRef, type Stop, type Train, type Trip } from './trip.ts'
 
 const changeStop = (trip: Trip, index: number, change: (stop: Stop) => Stop): Trip => ({
   ...trip,
@@ -14,8 +15,9 @@ function reroute(trip: Trip, stops: Stop[]): Trip {
   const lastChanged = trip.stops.at(-1) !== stops.at(-1)
   return {
     ...trip,
-    stops: stops.map((stop, i) => (before.has(stop) && before.get(stop) === stops[i - 1] ? stop : { ...stop, ride: null })),
+    stops: stops.map((stop, i) => (before.has(stop) && before.get(stop) === stops[i - 1] ? stop : { ...stop, ride: null, train: null })),
     rideHome: lastChanged ? null : trip.rideHome,
+    trainHome: lastChanged ? null : trip.trainHome,
   }
 }
 
@@ -45,11 +47,23 @@ export const setStay = (trip: Trip, index: number, stay: Stop['stay']) => change
 
 /** Sets the ride for a journey. The journey after the last stop is the one home. */
 export const setRide = (trip: Trip, index: number, ride: Stop['ride']): Trip =>
-  index >= trip.stops.length ? { ...trip, rideHome: ride } : changeStop(trip, index, (stop) => ({ ...stop, ride }))
+  index >= trip.stops.length ? { ...trip, rideHome: ride, trainHome: null } : changeStop(trip, index, (stop) => ({ ...stop, ride, train: null }))
+
+/** Takes a real train, and plans the days after it around the time it arrives. */
+export function setTrain(trip: Trip, index: number, train: Train, book: Book): Trip {
+  if (index >= trip.stops.length) return { ...trip, rideHome: 'train', trainHome: train }
+  const next = changeStop(trip, index, (stop) => ({ ...stop, ride: 'train', train }))
+  const leg = buildPlan(next, book)?.legs[trip.origin ? index : index - 1]
+  if (!leg) return next
+  const { nights } = next.stops[index]
+  const room = dayStarts(arrivalOf(leg), nights).map(roomFrom)
+  const skip = [...next.stops.flatMap((stop, i) => (i === index ? [] : stop.days.flat())), ...nearerElsewhere(next, index, book)]
+  return changeStop(next, index, (stop) => ({ ...stop, days: planDays(book[keyOf(stop)], nights, trip.likes, room, skip) }))
+}
 
 /** Changes where the trip starts and ends. */
 export const setOrigin = (trip: Trip, origin: PlaceRef | null): Trip => ({
-  ...trip, origin, rideHome: null, stops: trip.stops.map((stop, i) => (i ? stop : { ...stop, ride: null })),
+  ...trip, origin, rideHome: null, trainHome: null, stops: trip.stops.map((stop, i) => (i ? stop : { ...stop, ride: null, train: null })),
 })
 
 export function removeStop(trip: Trip, index: number): Trip {

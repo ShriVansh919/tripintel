@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Funnel_Display, Funnel_Sans } from 'next/font/google'
+import { Offline } from '@/components/offline'
 import './globals.css'
 
 const display = Funnel_Display({ subsets: ['latin', 'latin-ext'], variable: '--font-display' })
@@ -7,14 +8,16 @@ const sans = Funnel_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-sa
 
 export const metadata: Metadata = {
   title: 'TripIntel',
-  description: 'Describe a trip and see the route on a 3D globe.',
+  description: 'Plan a trip that fits your budget, with real trains and days that work, on a 3D globe.',
+  appleWebApp: { capable: true, title: 'TripIntel', statusBarStyle: 'black-translucent' },
+  icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
 }
 export const viewport: Viewport = { themeColor: '#000000', viewportFit: 'cover' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable}`}>
-      <body>{children}</body>
+      <body>{children}<Offline /></body>
     </html>
   )
 }

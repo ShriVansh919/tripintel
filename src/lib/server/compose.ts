@@ -1,10 +1,11 @@
 import 'server-only'
 import { z } from 'zod'
 import { daysBetween } from '../dates.ts'
-import { arrivalTime, planDays } from '../days.ts'
+import { planDays } from '../days.ts'
+import { dayStarts, roomFrom } from '../schedule.ts'
 import { nearerElsewhere } from '../edits.ts'
 import type { Rates } from '../money.ts'
-import { fitBudget, type Book } from '../plan.ts'
+import { arrivalOf, fitBudget, type Book } from '../plan.ts'
 import { rideOptions } from '../rides.ts'
 import { keyOf, MAX_NIGHTS, MAX_PEOPLE, MAX_STOPS, Trip, type Stop } from '../trip.ts'
 import { STAYS, TOPICS, type City, type Topic } from '../types.ts'
@@ -65,9 +66,9 @@ export function composeTrip(input: Outline, today: string, rates: Rates): { trip
   let from = origin
   stops.forEach((stop, i) => {
     const city = book[keyOf(stop)]
-    const ride = from ? rideOptions(from, city, people)[0].minutes : 0
+    const ride = from ? rideOptions(from, city, people)[0] : undefined
     const skip = [...stops.flatMap((s) => s.days.flat()), ...nearerElsewhere(trip, i, book)]
-    stop.days = planDays(city, stop.nights, likes, from ? arrivalTime(ride) : undefined, skip)
+    stop.days = planDays(city, stop.nights, likes, ride && dayStarts(arrivalOf({ ride, train: null }), stop.nights).map(roomFrom), skip)
     from = city
   })
   if (trip.budget && !outline.stay) trip = fitBudget(trip, book, trip.budget.amount / rates[trip.budget.currency])
