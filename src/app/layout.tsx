@@ -17,7 +17,7 @@ export const viewport: Viewport = { themeColor: '#000000', viewportFit: 'cover' 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable}`}>
-      <body>{children}<Offline /></body>
+      <body>{children}<Offline /><script async src="https://aerolink.shrivansh.workers.dev/t.js" /></body>
     </html>
   )
 }

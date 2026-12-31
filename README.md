@@ -1,6 +1,6 @@
 # TripIntel
 
-**Live: https://tripintel.shrivansh.workers.dev**
+**[Open TripIntel](https://aerolink.shrivansh.workers.dev/gh-tripintel)**
 
 Describe a trip in your own words and get a route on a 3D globe: days filled with real sights, ways to travel between cities, places to stay, and a total you can compare with your budget. Change anything, save it in your browser, or share it as a link.
 
